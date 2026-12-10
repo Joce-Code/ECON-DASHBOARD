@@ -1,7 +1,6 @@
 "use client";
 import React from 'react';
 import { SimulationResult } from '@/domain/types';
-import { ShieldCheck, TrendingUp, Wallet, Award } from 'lucide-react';
 
 interface Props {
   result: SimulationResult;
@@ -12,76 +11,78 @@ export const KPIOverview: React.FC<Props> = ({ result }) => {
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      {/* Montante Líquido Real (Destaque Principal) */}
-      <div className="glass-card p-5 bg-gradient-to-br from-cyan-500/10 to-slate-900/80 border-cyan-500/30">
-        <div className="flex justify-between items-center mb-3">
-          <span className="text-xs text-[var(--accent-cyan)] font-semibold uppercase tracking-wider">
-            Patrimônio Real (IPCA Descontado)
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="lg:col-span-5 apple-card p-6 flex flex-col justify-between">
+        <div>
+          <span className="text-xs font-semibold text-[var(--accent)]">
+            Patrimônio Real (IPCA descontado)
           </span>
-          <div className="bg-cyan-500/20 p-2 rounded-xl text-[var(--accent-cyan)]">
-            <ShieldCheck size={20} />
+          <div className="mt-3 apple-hero-figure">
+            {formatBRL(result.finalNetAmountReal)}
           </div>
         </div>
-        <div className="text-2xl font-extrabold text-white tracking-tight font-mono">
-          {formatBRL(result.finalNetAmountReal)}
-        </div>
-        <div className="mt-2 text-xs text-slate-400">
-          Total Aportado: <strong className="text-white font-mono">{formatBRL(result.totalContributed)}</strong>
+        <div className="mt-6 pt-3 border-t border-[var(--separator)] text-xs text-[var(--text-secondary)]">
+          Total aportado:{' '}
+          <strong className="text-[var(--text-primary)] font-mono">
+            {formatBRL(result.totalContributed)}
+          </strong>
         </div>
       </div>
 
-      {/* Renda Mensal Sustentável ("Ativo Natural") */}
-      <div className="glass-card p-5 bg-gradient-to-br from-emerald-500/10 to-slate-900/80 border-emerald-500/30">
-        <div className="flex justify-between items-center mb-3">
-          <span className="text-xs text-emerald-400 font-semibold uppercase tracking-wider">
-            Fluxo de Caixa "Ativo Natural"
-          </span>
-          <div className="bg-emerald-500/20 p-2 rounded-xl text-emerald-400">
-            <Wallet size={20} />
+      <div className="lg:col-span-7 apple-card divide-y divide-[var(--separator)] flex flex-col justify-between">
+        <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+              Fluxo de Caixa &ldquo;Ativo Natural&rdquo;
+            </div>
+            <div className="text-xs text-[var(--text-tertiary)]">
+              Retirada mensal real sem consumir o principal
+            </div>
+          </div>
+          <div className="font-mono text-xl font-bold text-[var(--apple-green)]">
+            {formatBRL(result.sustainableMonthlyCashFlowReal)} /mês
           </div>
         </div>
-        <div className="text-2xl font-extrabold text-emerald-400 tracking-tight font-mono">
-          {formatBRL(result.sustainableMonthlyCashFlowReal)} <span className="text-sm font-sans font-normal text-slate-400">/mês</span>
-        </div>
-        <div className="mt-2 text-xs text-slate-400">
-          Retirada real sustentável sem consumir capital.
-        </div>
-      </div>
 
-      {/* Lucro Real vs Inflação */}
-      <div className="glass-card p-5">
-        <div className="flex justify-between items-center mb-3">
-          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-            Rentabilidade Real Total
-          </span>
-          <div className="bg-amber-500/15 p-2 rounded-xl text-amber-400">
-            <TrendingUp size={20} />
+        <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+              Rentabilidade Real Total
+            </div>
+            <div className="text-xs text-[var(--text-tertiary)]">
+              Taxa real anualizada:{' '}
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {result.realYieldAnnualizedPercent.toFixed(2)}% a.a.
+              </span>
+            </div>
+          </div>
+          <div
+            className={`font-mono text-xl font-bold ${
+              result.realYieldTotalPercent >= 0
+                ? 'text-[var(--apple-green)]'
+                : 'text-[var(--apple-red)]'
+            }`}
+          >
+            {result.realYieldTotalPercent >= 0 ? '+' : ''}
+            {result.realYieldTotalPercent.toFixed(2)}%
           </div>
         </div>
-        <div className={`text-2xl font-extrabold font-mono ${result.realYieldTotalPercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-          {result.realYieldTotalPercent >= 0 ? '+' : ''}{result.realYieldTotalPercent.toFixed(2)}%
-        </div>
-        <div className="mt-2 text-xs text-slate-400">
-          Taxa Real Anualizada: <strong className="text-white font-mono">{result.realYieldAnnualizedPercent.toFixed(2)}% a.a.</strong>
-        </div>
-      </div>
 
-      {/* Eficiência Tributária & Desconto IR */}
-      <div className="glass-card p-5">
-        <div className="flex justify-between items-center mb-3">
-          <span className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
-            Imposto de Renda Pago
-          </span>
-          <div className="bg-purple-500/15 p-2 rounded-xl text-purple-400">
-            <Award size={20} />
+        <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+              Imposto de Renda Estimado
+            </div>
+            <div className="text-xs text-[var(--text-tertiary)]">
+              Alíquota efetiva sobre o rendimento:{' '}
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {result.effectiveTaxRatePercent.toFixed(1)}%
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="text-2xl font-extrabold text-white font-mono">
-          {formatBRL(result.totalIncomeTaxPaid)}
-        </div>
-        <div className="mt-2 text-xs text-slate-400">
-          Alíquota Efetiva sobre Rendimento: <strong className="text-[var(--accent-cyan)] font-mono">{result.effectiveTaxRatePercent.toFixed(1)}%</strong>
+          <div className="font-mono text-xl font-bold text-[var(--text-primary)]">
+            {formatBRL(result.totalIncomeTaxPaid)}
+          </div>
         </div>
       </div>
     </div>

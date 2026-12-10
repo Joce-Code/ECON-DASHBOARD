@@ -1,46 +1,111 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { RotateCcw } from "lucide-react";
 
-export default function WhatIfCalculator() {
-  const [dolar, setDolar] = useState(5.50);
-  const [ipcaProj, setIpcaProj] = useState(4.00);
-  const [selicProj, setSelicProj] = useState(10.50);
+interface WhatIfCalculatorProps {
+  baseDolar?: number;
+  baseIpca?: number;
+  baseSelic?: number;
+}
 
-  // Regra de Correlação Estocástica (Simplificada para MVP)
-  // Choque de R$0.10 no câmbio -> +0.15% no IPCA -> +0.25% na Selic
-  useEffect(() => {
-    const deltaCambio = dolar - 5.50;
+export default function WhatIfCalculator({
+  baseDolar = 5.73,
+  baseIpca = 4.63,
+  baseSelic = 13.75,
+}: WhatIfCalculatorProps) {
+  const initialDolar = Number(baseDolar.toFixed(2));
+  const [dolar, setDolar] = useState(initialDolar);
+
+  const { ipcaProj, selicProj, deltaDolar } = useMemo(() => {
+    const deltaCambio = dolar - baseDolar;
     const ipcaChoque = deltaCambio * (0.15 / 0.10);
     const selicChoque = ipcaChoque > 0 ? ipcaChoque * (0.25 / 0.15) : 0;
-    
-    setIpcaProj(Number((4.00 + ipcaChoque).toFixed(2)));
-    setSelicProj(Number((10.50 + selicChoque).toFixed(2)));
-  }, [dolar]);
+
+    return {
+      deltaDolar: deltaCambio,
+      ipcaProj: Number((baseIpca + ipcaChoque).toFixed(2)),
+      selicProj: Number((baseSelic + selicChoque).toFixed(2)),
+    };
+  }, [dolar, baseDolar, baseIpca, baseSelic]);
+
+  const minDolar = Math.max(3.5, Number((baseDolar - 1.0).toFixed(2)));
+  const maxDolar = Number((baseDolar + 1.0).toFixed(2));
+  const isModified = Math.abs(dolar - initialDolar) > 0.01;
 
   return (
-    <div className="bg-[#0f172a] border border-slate-800 p-6 rounded-xl flex flex-col md:flex-row gap-8 items-center">
-      <div className="flex-1 space-y-4">
-        <label className="text-slate-400 text-sm">Choque de Câmbio (R$)</label>
-        <input 
-          type="range" 
-          min="4.50" max="6.50" step="0.05"
+    <div className="apple-card p-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div className="lg:col-span-6 space-y-3">
+        <div className="flex flex-wrap justify-between items-center gap-2">
+          <label htmlFor="cambio-choque" className="text-sm font-semibold text-[var(--text-primary)]">
+            Simular câmbio PTAX (USD/BRL)
+          </label>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono text-[var(--text-tertiary)]">
+              Base: R$ {baseDolar.toFixed(2)}
+            </span>
+            {isModified && (
+              <button
+                type="button"
+                onClick={() => setDolar(initialDolar)}
+                className="apple-pill apple-pill-blue cursor-pointer apple-pressable"
+              >
+                <RotateCcw size={11} />
+                <span>Restaurar</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <input
+          id="cambio-choque"
+          type="range"
+          min={minDolar}
+          max={maxDolar}
+          step="0.05"
           value={dolar}
           onChange={(e) => setDolar(Number(e.target.value))}
-          className="w-full accent-blue-500"
+          className="w-full accent-[var(--accent)] cursor-pointer h-6"
         />
-        <div className="text-2xl font-mono text-white">R$ {dolar.toFixed(2)}</div>
-      </div>
-      
-      <div className="w-px h-24 bg-slate-800 hidden md:block"></div>
-      
-      <div className="flex-1 grid grid-cols-2 gap-4 text-center">
-        <div>
-          <p className="text-sm text-slate-400">Impacto IPCA 12m</p>
-          <p className={`text-2xl font-mono mt-2 ${ipcaProj > 4.5 ? 'text-rose-400' : 'text-emerald-400'}`}>{ipcaProj}%</p>
+
+        <div className="flex items-baseline justify-between">
+          <div className="font-mono text-2xl font-bold text-[var(--text-primary)]">
+            R$ {dolar.toFixed(2)}
+          </div>
+          <span
+            className={`apple-pill font-mono ${
+              deltaDolar > 0.01
+                ? "apple-pill-red"
+                : deltaDolar < -0.01
+                ? "apple-pill-green"
+                : "apple-pill-neutral"
+            }`}
+          >
+            {deltaDolar >= 0 ? "+" : ""}
+            {deltaDolar.toFixed(2)} vs PTAX
+          </span>
         </div>
+      </div>
+
+      <div className="lg:col-span-6 grid grid-cols-2 gap-6 lg:border-l lg:border-[var(--separator)] lg:pl-8">
         <div>
-          <p className="text-sm text-slate-400">Impacto Selic Curva</p>
-          <p className="text-2xl font-mono text-white mt-2">{selicProj}% a.a.</p>
+          <p className="text-xs font-medium text-[var(--text-secondary)]">IPCA 12m projetado</p>
+          <p
+            className={`font-mono text-2xl sm:text-3xl font-bold mt-1.5 ${
+              ipcaProj > 4.5 ? "text-[var(--apple-red)]" : "text-[var(--apple-green)]"
+            }`}
+          >
+            {ipcaProj.toFixed(2)}%
+          </p>
+          <p className="text-xs text-[var(--text-tertiary)] mt-1">Teto da meta: 4,50%</p>
+        </div>
+
+        <div>
+          <p className="text-xs font-medium text-[var(--text-secondary)]">Selic implícita</p>
+          <p className="font-mono text-2xl sm:text-3xl font-bold text-[var(--text-primary)] mt-1.5">
+            {selicProj.toFixed(2)}%
+          </p>
+          <p className="text-xs text-[var(--text-tertiary)] mt-1">Taxa anualizada (a.a.)</p>
         </div>
       </div>
     </div>

@@ -5,7 +5,7 @@ export function evaluateTradeoff(
   profile: InvestorProfile,
   goal: InvestmentGoal
 ): TradeoffScore {
-  const { asset, realYieldAnnualizedPercent, nominalYieldPercent } = result;
+  const { asset, realYieldAnnualizedPercent } = result;
 
   // 1. Liquidity Score (0 - 100)
   // D+0 = 100, D+1 = 90, D+2 = 80, D+90 = 40, D+1080 = 10

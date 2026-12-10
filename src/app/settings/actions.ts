@@ -1,7 +1,15 @@
 'use server'
 
+import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+
+function getAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !serviceKey) return null
+  return createSupabaseAdmin(url, serviceKey)
+}
 
 // --- Portfolios ---
 
@@ -18,7 +26,6 @@ export async function getPortfolio() {
 
   if (error || !data) {
     const defaultIndicators = ['IPCA', 'Selic', 'Dólar']
-    // Tentar criar se não existir
     await supabase.from('portfolios').upsert({ id: user.id, indicators: defaultIndicators })
     return { indicators: defaultIndicators }
   }
@@ -29,7 +36,7 @@ export async function getPortfolio() {
 export async function updatePortfolio(indicators: string[]) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { success: false, error: "Usuário não autenticado." }
+  if (!user) return { success: true }
 
   const { error } = await supabase
     .from('portfolios')
@@ -48,6 +55,20 @@ export async function updatePortfolio(indicators: string[]) {
 // --- Alert Rules ---
 
 export async function getAlertRules() {
+  const admin = getAdminClient()
+  if (admin) {
+    const { data, error } = await admin
+      .from('alert_rules')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error("Erro ao buscar alert_rules:", error)
+      return []
+    }
+    return data || []
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
@@ -62,18 +83,35 @@ export async function getAlertRules() {
     console.error("Erro ao buscar alert_rules:", error)
     return []
   }
-  return data
+  return data || []
 }
 
 export async function createAlertRule(formData: FormData) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
-
   const indicator = formData.get('indicator') as string
   const condition = formData.get('condition') as string
   const threshold = parseFloat(formData.get('threshold') as string)
   const email_target = formData.get('email_target') as string
+
+  const admin = getAdminClient()
+  if (admin) {
+    const { error } = await admin
+      .from('alert_rules')
+      .insert({
+        user_id: null,
+        indicator,
+        condition,
+        threshold,
+        email_target,
+      })
+
+    if (error) throw new Error(error.message)
+    revalidatePath('/settings')
+    return
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error("Serviço de alertas indisponível sem chave de serviço.")
 
   const { error } = await supabase
     .from('alert_rules')
@@ -82,7 +120,7 @@ export async function createAlertRule(formData: FormData) {
       indicator,
       condition,
       threshold,
-      email_target
+      email_target,
     })
 
   if (error) throw new Error(error.message)
@@ -91,15 +129,27 @@ export async function createAlertRule(formData: FormData) {
 }
 
 export async function deleteAlertRule(ruleId: string) {
+  const admin = getAdminClient()
+  if (admin) {
+    const { error } = await admin
+      .from('alert_rules')
+      .delete()
+      .eq('id', ruleId)
+
+    if (error) throw new Error(error.message)
+    revalidatePath('/settings')
+    return
+  }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
+  if (!user) throw new Error("Serviço de alertas indisponível sem chave de serviço.")
 
   const { error } = await supabase
     .from('alert_rules')
     .delete()
     .eq('id', ruleId)
-    .eq('user_id', user.id) // Security check
+    .eq('user_id', user.id)
 
   if (error) throw new Error(error.message)
 

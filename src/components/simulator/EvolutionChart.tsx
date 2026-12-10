@@ -1,6 +1,7 @@
 "use client";
 import React from 'react';
 import { SimulationResult } from '@/domain/types';
+import { useAppleTheme } from '@/components/AppleMotionShell';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -11,17 +12,18 @@ import {
   Legend,
   CartesianGrid,
 } from 'recharts';
-import { LineChart as LineChartIcon } from 'lucide-react';
 
 interface Props {
   result: SimulationResult;
 }
 
 export const EvolutionChart: React.FC<Props> = ({ result }) => {
+  const { theme } = useAppleTheme();
+  const isDark = theme === 'dark';
+
   const data = result.monthlyBreakdown.map((item) => ({
     month: `Mês ${item.month}`,
     Aportes: item.contributionsAccumulated,
-    'Montante Bruto': item.grossAmount,
     'Líquido Nominal': item.netAmountNominal,
     'Patrimônio Real (IPCA)': item.netAmountReal,
   }));
@@ -32,67 +34,65 @@ export const EvolutionChart: React.FC<Props> = ({ result }) => {
     return `R$ ${value}`;
   };
 
+  const accentColor = isDark ? '#0A84FF' : '#0071E3';
+  const greenColor = isDark ? '#30D158' : '#248A3D';
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+  const axisColor = isDark ? '#A1A1A6' : '#515154';
+
   return (
-    <div className="glass-card p-6 mb-6">
-      <div className="flex items-center gap-2.5 mb-5">
-        <div className="bg-cyan-500/10 p-2.5 rounded-xl text-[var(--accent-cyan)]">
-          <LineChartIcon size={22} />
-        </div>
-        <div>
-          <h2 className="text-lg font-bold text-white">
-            Evolução Patrimonial e Poder de Compra ({result.asset.name})
-          </h2>
-          <p className="text-xs text-slate-400">
-            Comparativo entre valor bruto, resgate líquido e ajuste inflacionário (IPCA)
-          </p>
-        </div>
+    <div className="apple-card p-6 space-y-5">
+      <div>
+        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+          Evolução Patrimonial — {result.asset.name}
+        </h2>
+        <p className="text-xs text-[var(--text-secondary)]">
+          Comparativo entre aportes acumulados, resgate líquido nominal e poder de compra real (IPCA).
+        </p>
       </div>
 
       <div className="w-full h-80">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 10, right: 12, left: 8, bottom: 0 }}>
             <defs>
               <linearGradient id="colorReal" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#00f2fe" stopOpacity={0.4} />
-                <stop offset="95%" stopColor="#00f2fe" stopOpacity={0.0} />
+                <stop offset="5%" stopColor={accentColor} stopOpacity={0.32} />
+                <stop offset="95%" stopColor={accentColor} stopOpacity={0.0} />
               </linearGradient>
               <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-              </linearGradient>
-              <linearGradient id="colorContrib" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#64748b" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#64748b" stopOpacity={0.0} />
+                <stop offset="5%" stopColor={greenColor} stopOpacity={0.22} />
+                <stop offset="95%" stopColor={greenColor} stopOpacity={0.0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.05)" />
-            <XAxis dataKey="month" stroke="#64748b" fontSize={12} tickLine={false} />
-            <YAxis stroke="#64748b" fontSize={12} tickFormatter={formatBRL} tickLine={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
+            <XAxis dataKey="month" stroke={axisColor} fontSize={12} tickLine={false} />
+            <YAxis stroke={axisColor} fontSize={12} tickFormatter={formatBRL} tickLine={false} />
             <Tooltip
               contentStyle={{
-                backgroundColor: 'rgba(15, 23, 42, 0.95)',
-                borderColor: 'rgba(0, 242, 254, 0.3)',
+                backgroundColor: isDark ? 'rgba(27, 32, 41, 0.94)' : 'rgba(255, 255, 255, 0.95)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.1)',
                 borderRadius: '12px',
-                color: '#fff',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+                color: isDark ? '#F5F5F7' : '#1D1D1F',
+                fontSize: '12px',
               }}
-              formatter={(value: any) => [
-                new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value)),
+              formatter={(value) => [
+                new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+                  Number(value ?? 0)
+                ),
               ]}
             />
-            <Legend wrapperStyle={{ paddingTop: '15px' }} />
+            <Legend wrapperStyle={{ paddingTop: '14px', fontSize: '12px' }} />
             <Area
               type="monotone"
               dataKey="Patrimônio Real (IPCA)"
-              stroke="#00f2fe"
-              strokeWidth={3}
+              stroke={accentColor}
+              strokeWidth={2.5}
               fillOpacity={1}
               fill="url(#colorReal)"
             />
             <Area
               type="monotone"
               dataKey="Líquido Nominal"
-              stroke="#10b981"
+              stroke={greenColor}
               strokeWidth={2}
               fillOpacity={1}
               fill="url(#colorNet)"
@@ -100,11 +100,10 @@ export const EvolutionChart: React.FC<Props> = ({ result }) => {
             <Area
               type="monotone"
               dataKey="Aportes"
-              stroke="#64748b"
-              strokeWidth={2}
+              stroke={axisColor}
+              strokeWidth={1.75}
               strokeDasharray="4 4"
-              fillOpacity={1}
-              fill="url(#colorContrib)"
+              fillOpacity={0}
             />
           </AreaChart>
         </ResponsiveContainer>
