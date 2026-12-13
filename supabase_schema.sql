@@ -24,7 +24,7 @@ WITH CHECK (auth.uid() = id);
 
 -- Tabela de Regras de Alerta
 CREATE TABLE public.alert_rules (
-    id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
     indicator TEXT NOT NULL, -- ex: 'IPCA', 'Selic'
     condition TEXT NOT NULL, -- ex: '>', '<'
@@ -33,8 +33,11 @@ CREATE TABLE public.alert_rules (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
 
+CREATE INDEX alert_rules_user_id_idx ON public.alert_rules (user_id);
+
 ALTER TABLE public.alert_rules ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Usuários gerenciam suas próprias regras" 
 ON public.alert_rules FOR ALL 
-USING (auth.uid() = user_id);
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);

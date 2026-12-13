@@ -8,6 +8,7 @@ import { runSimulation } from '@/lib/engine/simulationEngine';
 import { generateSWOTForAsset } from '@/lib/analysis/swotEngine';
 import { evaluateTradeoff } from '@/lib/analysis/tradeoffEngine';
 import { getBcbLiveRates, BcbRatesData } from '@/lib/engine/bcbService';
+import { FALLBACK_RATES } from '@/lib/constants';
 
 import { InputForm } from './InputForm';
 import { KPIOverview } from './KPIOverview';
@@ -20,8 +21,8 @@ export default function RealProfitSimulator() {
     initialCapital: 50000,
     monthlyDeposit: 1500,
     months: 60,
-    selicRateYearly: 0.1375,
-    ipcaRateYearly: 0.0463,
+    selicRateYearly: FALLBACK_RATES.selicYearly,
+    ipcaRateYearly: FALLBACK_RATES.ipcaYearly,
     customCdiPercent: 110,
     investorProfile: 'MODERADO',
     investmentGoal: 'ACUMULACAO_APOSENTADORIA',

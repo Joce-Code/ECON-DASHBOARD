@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { RotateCcw } from "lucide-react";
+import { FALLBACK_MACRO } from "@/lib/constants";
 
 interface WhatIfCalculatorProps {
   baseDolar?: number;
@@ -9,9 +10,9 @@ interface WhatIfCalculatorProps {
 }
 
 export default function WhatIfCalculator({
-  baseDolar = 5.73,
-  baseIpca = 4.63,
-  baseSelic = 13.75,
+  baseDolar = FALLBACK_MACRO.dolar,
+  baseIpca = FALLBACK_MACRO.ipca12m,
+  baseSelic = FALLBACK_MACRO.selicMeta,
 }: WhatIfCalculatorProps) {
   const initialDolar = Number(baseDolar.toFixed(2));
   const [dolar, setDolar] = useState(initialDolar);

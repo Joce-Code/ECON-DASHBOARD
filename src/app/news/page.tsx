@@ -11,53 +11,11 @@ import {
   ExternalLink,
   X,
 } from 'lucide-react';
-
-interface AssetQuote {
-  ticker: string;
-  name: string;
-  price: number;
-  changePercent: number;
-  high: number;
-  low: number;
-  volume: number;
-  updatedAt: string;
-  source?: string;
-  isFallback?: boolean;
-  unit?: 'BRL' | 'PTS';
-}
-
-interface RealNewsItem {
-  id: string;
-  title: string;
-  summary: string;
-  link: string;
-  impact: 'POSITIVO' | 'NEGATIVO' | 'NEUTRO';
-  impactDetail: string;
-  category: 'Fiscal' | 'Juros/Selic' | 'Ações/FIIs';
-  source?: string;
-  pubDate?: string;
-}
-
-interface MarketAnalysis {
-  sentiment: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
-  sentimentScore: number;
-  sentimentReason: string;
-  newsList: RealNewsItem[];
-  catalysts: string[];
-  macroSummary: {
-    macroDiagnosis: string;
-    fixedIncomeCDI: string;
-    fixedIncomeIPCAAndPre: string;
-    equityStocks: string;
-    equityFIIs: string;
-  };
-}
-
-interface MacroContext {
-  selicMeta: number;
-  ipca12m: number;
-  dolar?: number;
-}
+import type {
+  AssetQuote,
+  MarketAnalysis,
+  MacroRatesContext,
+} from '@/domain/market';
 
 const MACRO_TOOLTIPS: Record<
   string,
@@ -114,7 +72,7 @@ export default function NewsPage() {
   const [searchZone, setSearchZone] = useState<string>('TUDO');
   const [quote, setQuote] = useState<AssetQuote | null>(null);
   const [analysis, setAnalysis] = useState<MarketAnalysis | null>(null);
-  const [macro, setMacro] = useState<MacroContext | null>(null);
+  const [macro, setMacro] = useState<MacroRatesContext | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
@@ -137,7 +95,7 @@ export default function NewsPage() {
     return (await res.json()) as {
       quote: AssetQuote;
       analysis: MarketAnalysis;
-      macro?: MacroContext;
+      macro?: MacroRatesContext;
     };
   }, []);
 

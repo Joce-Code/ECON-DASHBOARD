@@ -20,7 +20,7 @@ const AVAILABLE_KPIS = [
   { id: 'CDI', label: 'Taxa CDI (%)' },
 ]
 
-export default function SettingsForm({ initialAlertRules }: { initialPortfolio?: string[], initialAlertRules: AlertRule[] }) {
+export default function SettingsForm({ initialAlertRules }: { initialAlertRules: AlertRule[] }) {
   const [isPending, startTransition] = useTransition()
 
   return (

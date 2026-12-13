@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import AppleMotionShell from "@/components/AppleMotionShell";
 import "./globals.css";
 
@@ -17,6 +18,7 @@ export default function RootLayout({
     <html lang="pt-BR" data-theme="dark">
       <body className="min-h-screen flex flex-col font-sans antialiased">
         <AppleMotionShell>{children}</AppleMotionShell>
+        <Analytics />
       </body>
     </html>
   );
