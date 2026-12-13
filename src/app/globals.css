@@ -29,6 +29,10 @@
   --separator: rgba(60, 60, 67, 0.18);
   --chrome-edge: rgba(255, 255, 255, 0.7);
 
+  /* Janela: barra lateral e contorno dos cartões */
+  --bg-sidebar: #ececf1;
+  --card-edge: rgba(60, 60, 67, 0.08);
+
   /* Acento — azul de sistema ajustado para texto/fundo com 4.5:1 */
   --accent: #0066cc;
   --accent-hover: #0059b3;
@@ -97,26 +101,48 @@
     --text-primary: #ffffff;
     --text-secondary: rgba(235, 235, 245, 0.72);
     --text-tertiary: rgba(235, 235, 245, 0.56);
-    --placeholder: rgba(235, 235, 245, 0.56);
+    --placeholder: rgba(235, 235, 245, 0.64);
 
     --separator: rgba(84, 84, 88, 0.6);
     --chrome-edge: rgba(255, 255, 255, 0.14);
+    --bg-sidebar: #000000;
+    --card-edge: rgba(255, 255, 255, 0.04);
 
-    --accent: #409cff;
-    --accent-hover: #6cb2ff;
+    --accent: #5fb0ff;
+    --accent-hover: #85c4ff;
     --accent-fill: #0a6fd0;
-    --accent-tint: rgba(10, 132, 255, 0.2);
+    --accent-tint: rgba(10, 132, 255, 0.16);
 
     --apple-green: #32d74b;
     --apple-green-tint: rgba(50, 215, 75, 0.16);
-    --apple-red: #ff6961;
-    --apple-red-tint: rgba(255, 105, 97, 0.16);
+    --apple-red: #ff9b96;
+    --apple-red-tint: rgba(255, 155, 150, 0.2);
     --apple-orange: #ffb340;
     --apple-orange-tint: rgba(255, 179, 64, 0.16);
 
     --glass-bg: var(--bg-chrome);
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-highlight: rgba(255, 255, 255, 0.12);
+  }
+}
+
+/*
+ * No computador a janela usa os cinzas do macOS, não o preto puro: preto é
+ * reservado a telas OLED (iPhone). Os text/pílulas acima já passam em 4,5:1
+ * sobre estes fundos mais claros.
+ */
+@media (prefers-color-scheme: dark) and (min-width: 1024px) {
+  :root {
+    --bg-canvas: #1e1e1e;
+    --bg-grouped: #2c2c2e;
+    --bg-elevated: #2c2c2e;
+    --bg-tertiary: rgba(118, 118, 128, 0.24);
+    --bg-hover: rgba(118, 118, 128, 0.16);
+    --bg-chrome: rgba(30, 30, 32, 0.72);
+    --bg-sheet: rgba(44, 44, 46, 0.92);
+    --bg-sidebar: #232325;
+    --card-edge: rgba(255, 255, 255, 0.06);
+    --separator: rgba(84, 84, 88, 0.7);
   }
 }
 
@@ -240,7 +266,14 @@
 .apple-card {
   background-color: var(--bg-grouped);
   border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 0.5px var(--card-edge);
   transition: background-color var(--dur-base) ease;
+}
+
+/* Barra lateral do desktop: tom de janela, separado por um fio */
+.app-sidebar {
+  background-color: var(--bg-sidebar);
+  border-right: 0.5px solid var(--separator);
 }
 
 .apple-inset {

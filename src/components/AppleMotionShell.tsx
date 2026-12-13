@@ -44,7 +44,7 @@ export default function AppleMotionShell({ children }: { children: React.ReactNo
 
         <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
           {/* Barra lateral — telas largas */}
-          <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-dvh lg:py-6 lg:px-4 lg:gap-6">
+          <aside className="app-sidebar hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-dvh lg:py-6 lg:px-4 lg:gap-6">
             <Link
               href="/"
               className="flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-[var(--text-primary)] apple-pressable"
