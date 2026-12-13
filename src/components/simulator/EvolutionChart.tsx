@@ -42,10 +42,10 @@ export const EvolutionChart: React.FC<Props> = ({ result }) => {
   return (
     <div className="apple-card p-6 space-y-5">
       <div>
-        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+        <h2 className="apple-title-3 text-[var(--text-primary)]">
           Evolução Patrimonial — {result.asset.name}
         </h2>
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="apple-footnote">
           Comparativo entre aportes acumulados, resgate líquido nominal e poder de compra real (IPCA).
         </p>
       </div>

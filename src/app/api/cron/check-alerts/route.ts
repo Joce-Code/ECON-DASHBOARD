@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 import { getGoldKPIs } from '@/lib/data-pipeline/aggregators';
+import {
+  escapeHtml,
+  isAlertCondition,
+  isAlertIndicator,
+  isValidEmail,
+} from '@/lib/security/validation';
 
 export const dynamic = 'force-dynamic'; // Garante que essa rota não seja cacheada no build
 
@@ -56,6 +62,16 @@ export async function GET(req: Request) {
 
     if (rules && rules.length > 0) {
       for (const rule of rules) {
+        if (!isAlertIndicator(rule.indicator) || !isAlertCondition(rule.condition)) {
+          errors.push(`Regra ${rule.id} ignorada: indicador ou condição inválidos.`);
+          continue;
+        }
+
+        if (!isValidEmail(rule.email_target)) {
+          errors.push(`Regra ${rule.id} ignorada: e-mail de destino inválido.`);
+          continue;
+        }
+
         const currentValue = indicatorValues[rule.indicator];
         if (currentValue === undefined) continue;
 
@@ -70,18 +86,22 @@ export async function GET(req: Request) {
           continue;
         }
 
+        const indicatorLabel = escapeHtml(rule.indicator);
+        const conditionLabel = escapeHtml(rule.condition);
+        const thresholdLabel = escapeHtml(String(rule.threshold));
+
         const { error: emailError } = await resend.emails.send({
           from: 'Focus Tracker <onboarding@resend.dev>',
           to: rule.email_target,
-          subject: `⚠ ALERTA INSTITUCIONAL: ${rule.indicator} rompeu limite`,
+          subject: `⚠ Alerta: ${rule.indicator} rompeu o limite de ${rule.condition} ${rule.threshold}`,
           html: `
-            <h2>Atenção à Tesouraria</h2>
-            <p>O indicador econômico <strong>${rule.indicator}</strong> rompeu os limites de controle do portfólio.</p>
+            <h2>Alerta de indicador</h2>
+            <p>O indicador <strong>${indicatorLabel}</strong> cruzou o limite configurado.</p>
             <ul>
-              <li><strong>Valor Atual (SGS/BCB):</strong> ${currentValue}</li>
-              <li><strong>Limite Configurado:</strong> ${rule.condition} ${rule.threshold}</li>
+              <li><strong>Valor atual (SGS/BCB):</strong> ${escapeHtml(String(currentValue))}</li>
+              <li><strong>Limite configurado:</strong> ${conditionLabel} ${thresholdLabel}</li>
             </ul>
-            <p>Recomendamos a revisão imediata dos modelos de precificação de dívida (CDI).</p>
+            <p>Revise suas posições e o impacto no custo da dívida (CDI).</p>
           `,
         });
 
@@ -101,8 +121,10 @@ export async function GET(req: Request) {
       ...(errors.length > 0 ? { warnings: errors } : {}),
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Erro interno no cron de alertas';
     console.error('Cron Error:', err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Não foi possível verificar os alertas agora. Tente novamente mais tarde.' },
+      { status: 500 }
+    );
   }
 }

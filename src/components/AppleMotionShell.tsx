@@ -3,80 +3,57 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
-import { Sun, Moon } from "lucide-react";
 import TopNav from "./TopNav";
 
-type ThemeMode = "dark" | "light";
+type ColorScheme = "dark" | "light";
 
-const ThemeContext = createContext<{
-  theme: ThemeMode;
-  toggleTheme: () => void;
-}>({
-  theme: "dark",
-  toggleTheme: () => {},
-});
+const ColorSchemeContext = createContext<{ theme: ColorScheme }>({ theme: "light" });
 
+/**
+ * Esquema de cores efetivo, usado pelos gráficos (Recharts/TradingView) que
+ * precisam de valores concretos. O app segue a aparência do sistema
+ * (dark-mode.md › Best practices) — não há alternador manual.
+ */
 export function useAppleTheme() {
-  return useContext(ThemeContext);
+  return useContext(ColorSchemeContext);
 }
 
-export default function AppleMotionShell({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [theme, setTheme] = useState<ThemeMode>("dark");
+const DATA_SOURCES = "BCB (SGS / Focus), Yahoo Finance e Google Notícias";
+
+export default function AppleMotionShell({ children }: { children: React.ReactNode }) {
+  const [theme, setTheme] = useState<ColorScheme>("light");
 
   useEffect(() => {
-    let cancelled = false;
-    async function syncTheme() {
-      try {
-        const saved = localStorage.getItem("focus_theme") as ThemeMode | null;
-        if (saved === "light" || saved === "dark") {
-          if (!cancelled) {
-            setTheme(saved);
-            document.documentElement.setAttribute("data-theme", saved);
-          }
-          return;
-        }
-        const prefersLight = window.matchMedia?.("(prefers-color-scheme: light)").matches;
-        const resolved: ThemeMode = prefersLight ? "light" : "dark";
-        if (!cancelled) {
-          setTheme(resolved);
-          document.documentElement.setAttribute("data-theme", resolved);
-        }
-      } catch {}
-    }
-    void syncTheme();
-    return () => {
-      cancelled = true;
-    };
+    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!query) return;
+    const sync = () => setTheme(query.matches ? "dark" : "light");
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
   }, []);
 
-  const toggleTheme = () => {
-    const next: ThemeMode = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
-    try {
-      localStorage.setItem("focus_theme", next);
-    } catch {}
-  };
-
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ColorSchemeContext.Provider value={{ theme }}>
       <MotionConfig reducedMotion="user">
-        {/* Barra superior translúcida flutuante (material Apple) */}
-        <header className="apple-chrome sticky top-0 z-30">
-          <div className="max-w-[1340px] mx-auto px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <a
+          href="#conteudo"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-[10px] focus:bg-[var(--bg-elevated)] focus:text-[var(--text-primary)] focus:shadow-lg"
+        >
+          Ir para o conteúdo
+        </a>
+
+        <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
+          {/* Barra lateral — telas largas */}
+          <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-dvh lg:py-6 lg:px-4 lg:gap-6">
             <Link
               href="/"
-              className="flex items-center gap-2.5 py-1 text-[var(--text-primary)] apple-pressable"
+              className="flex items-center gap-2.5 px-3 py-2 rounded-[10px] text-[var(--text-primary)] apple-pressable"
             >
               <span
-                className="w-7 h-7 rounded-[8px] flex items-center justify-center bg-[var(--accent)] text-white shadow-sm"
+                className="w-8 h-8 rounded-[9px] flex items-center justify-center bg-[var(--accent-fill)] text-white"
                 aria-hidden="true"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <svg width="17" height="17" viewBox="0 0 16 16" fill="none">
                   <path
                     d="M2.5 11.5L6 8L9 10L13.5 4.5"
                     stroke="currentColor"
@@ -91,37 +68,64 @@ export default function AppleMotionShell({
               </span>
             </Link>
 
-            <div className="flex items-center gap-2.5 max-w-full">
-              <TopNav />
+            <TopNav variant="sidebar" />
 
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === "dark" ? "Mudar para aparência clara" : "Mudar para aparência escura"}
-                title={theme === "dark" ? "Aparência clara" : "Aparência escura"}
-                className="w-10 h-10 rounded-full bg-[var(--bg-tertiary)] border border-[var(--separator)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--bg-hover)] apple-pressable cursor-pointer shrink-0"
-              >
-                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              </button>
+            <div className="mt-auto px-3 space-y-1">
+              <p className="text-[var(--text-tertiary)]" style={{ fontSize: "var(--text-caption-1)" }}>
+                Fontes de dados
+              </p>
+              <p className="text-[var(--text-secondary)] leading-[18px]" style={{ fontSize: "var(--text-footnote)" }}>
+                {DATA_SOURCES}
+              </p>
             </div>
-          </div>
-        </header>
+          </aside>
 
-        <main className="max-w-[1340px] mx-auto px-4 sm:px-8 py-7 sm:py-9 w-full flex-grow">
-          {children}
-        </main>
+          <div className="flex min-h-dvh flex-col pb-[calc(env(safe-area-inset-bottom)+76px)] lg:pb-0">
+            {/* Barra superior — telas estreitas */}
+            <header className="apple-chrome sticky top-0 z-30 lg:hidden">
+              <div className="px-4 min-h-[52px] flex items-center">
+                <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]">
+                  <span
+                    className="w-7 h-7 rounded-[8px] flex items-center justify-center bg-[var(--accent-fill)] text-white"
+                    aria-hidden="true"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                      <path
+                        d="M2.5 11.5L6 8L9 10L13.5 4.5"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                  <span className="font-display font-semibold text-[17px] tracking-[-0.02em]">
+                    Focus Tracker
+                  </span>
+                </Link>
+              </div>
+            </header>
 
-        <footer className="border-t border-[var(--separator)] mt-10">
-          <div className="max-w-[1340px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-[var(--text-tertiary)]">
-            <span className="font-medium text-[var(--text-secondary)]">
-              Focus Tracker • Observabilidade Econômica e Simulação Real
-            </span>
-            <span>
-              Dados ao vivo: Banco Central do Brasil (SGS / Focus), Yahoo Finance (B3) e Google Notícias.
-            </span>
+            <main
+              id="conteudo"
+              className="flex-1 w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 max-w-[1020px]"
+            >
+              {children}
+            </main>
+
+            <footer className="hidden lg:block px-10 pb-6 text-[var(--text-tertiary)]" style={{ fontSize: "var(--text-caption-1)" }}>
+              Focus Tracker • Observabilidade macroeconômica do Brasil
+            </footer>
           </div>
-        </footer>
+        </div>
+
+        {/* Barra de abas — telas estreitas */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 apple-chrome pb-[env(safe-area-inset-bottom)]">
+          <div className="px-2 py-1">
+            <TopNav variant="tabs" />
+          </div>
+        </div>
       </MotionConfig>
-    </ThemeContext.Provider>
+    </ColorSchemeContext.Provider>
   );
 }

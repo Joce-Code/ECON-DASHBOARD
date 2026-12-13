@@ -3,6 +3,14 @@
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js'
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
+import {
+  isAlertCondition,
+  isAlertIndicator,
+  isValidEmail,
+  parseThreshold,
+} from '@/lib/security/validation'
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -87,11 +95,37 @@ export async function getAlertRules() {
   return data || []
 }
 
-export async function createAlertRule(formData: FormData) {
-  const indicator = formData.get('indicator') as string
-  const condition = formData.get('condition') as string
-  const threshold = parseFloat(formData.get('threshold') as string)
-  const email_target = formData.get('email_target') as string
+export type AlertActionResult = { ok: true } | { ok: false; message: string }
+
+export async function createAlertRule(formData: FormData): Promise<AlertActionResult> {
+  const rawIndicator = formData.get('indicator')
+  const rawCondition = formData.get('condition')
+  const rawThreshold = formData.get('threshold')
+  const rawEmail = formData.get('email_target')
+
+  // Erros esperados voltam como resultado (sem 500 nem stack trace no log).
+  if (!isAlertIndicator(rawIndicator)) {
+    return { ok: false, message: 'Indicador inválido. Escolha uma das séries disponíveis.' }
+  }
+  if (!isAlertCondition(rawCondition)) {
+    return { ok: false, message: 'Condição inválida. Use maior que, menor que ou igual a.' }
+  }
+
+  const threshold = parseThreshold(rawThreshold)
+  if (threshold === null) {
+    return {
+      ok: false,
+      message: 'Limite inválido. Informe um número entre -1.000.000 e 1.000.000.',
+    }
+  }
+
+  if (!isValidEmail(rawEmail)) {
+    return { ok: false, message: 'E-mail inválido. Confira o endereço e tente de novo.' }
+  }
+
+  const indicator = rawIndicator
+  const condition = rawCondition
+  const email_target = rawEmail.trim().toLowerCase()
 
   const admin = getAdminClient()
   if (admin) {
@@ -105,14 +139,19 @@ export async function createAlertRule(formData: FormData) {
         email_target,
       })
 
-    if (error) throw new Error(error.message)
+    if (error) {
+      console.error('Falha ao criar regra de alerta:', error)
+      return { ok: false, message: 'Não foi possível salvar a regra. Tente novamente em instantes.' }
+    }
     revalidatePath('/settings')
-    return
+    return { ok: true }
   }
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error("Serviço de alertas indisponível sem chave de serviço.")
+  if (!user) {
+    return { ok: false, message: 'Serviço de alertas indisponível sem chave de serviço.' }
+  }
 
   const { error } = await supabase
     .from('alert_rules')
@@ -124,12 +163,20 @@ export async function createAlertRule(formData: FormData) {
       email_target,
     })
 
-  if (error) throw new Error(error.message)
+  if (error) {
+    console.error('Falha ao criar regra de alerta:', error)
+    return { ok: false, message: 'Não foi possível salvar a regra. Tente novamente em instantes.' }
+  }
 
   revalidatePath('/settings')
+  return { ok: true }
 }
 
 export async function deleteAlertRule(ruleId: string) {
+  if (!UUID_PATTERN.test(ruleId)) {
+    throw new Error('Regra inválida.')
+  }
+
   const admin = getAdminClient()
   if (admin) {
     const { error } = await admin
@@ -137,7 +184,10 @@ export async function deleteAlertRule(ruleId: string) {
       .delete()
       .eq('id', ruleId)
 
-    if (error) throw new Error(error.message)
+    if (error) {
+      console.error('Falha ao excluir regra de alerta:', error)
+      throw new Error('Não foi possível excluir a regra. Tente novamente em instantes.')
+    }
     revalidatePath('/settings')
     return
   }
@@ -152,7 +202,10 @@ export async function deleteAlertRule(ruleId: string) {
     .eq('id', ruleId)
     .eq('user_id', user.id)
 
-  if (error) throw new Error(error.message)
+  if (error) {
+    console.error('Falha ao excluir regra de alerta:', error)
+    throw new Error('Não foi possível excluir a regra. Tente novamente em instantes.')
+  }
 
   revalidatePath('/settings')
 }

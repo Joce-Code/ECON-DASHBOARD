@@ -34,10 +34,10 @@ export const SWOTMatrixCard: React.FC<Props> = ({ asset, swot }) => {
   return (
     <div className="apple-card p-6 space-y-5">
       <div>
-        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+        <h2 className="apple-title-3 text-[var(--text-primary)]">
           Matriz FOFA / SWOT — {asset.name}
         </h2>
-        <p className="text-xs text-[var(--text-secondary)]">
+        <p className="apple-footnote">
           Leitura estratégica do ativo frente ao patamar atual de Selic e inflação.
         </p>
       </div>
@@ -45,8 +45,8 @@ export const SWOTMatrixCard: React.FC<Props> = ({ asset, swot }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {quadrants.map((q) => (
           <div key={q.title} className="apple-inset p-4 space-y-2.5">
-            <h3 className={`font-display text-sm font-semibold ${q.color}`}>{q.title}</h3>
-            <ul className="space-y-1.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+            <h3 className={`apple-subhead font-semibold ${q.color}`}>{q.title}</h3>
+            <ul className="space-y-1.5 apple-footnote leading-relaxed">
               {q.items.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <span className="text-[var(--text-tertiary)] select-none">•</span>

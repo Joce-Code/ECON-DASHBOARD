@@ -15,7 +15,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" data-theme="dark">
+    <html lang="pt-BR">
       <body className="min-h-screen flex flex-col font-sans antialiased">
         <AppleMotionShell>{children}</AppleMotionShell>
         <Analytics />

@@ -108,6 +108,14 @@ O schema cria `portfolios` e `alert_rules` com RLS. Observação: a persistênci
 - O arquivo `vercel.json` agenda o cron `/api/cron/check-alerts` para dias úteis às 12:00 UTC (09:00 de Brasília).
 - Para o Resend enviar a destinatários externos, verifique um domínio próprio. Com `onboarding@resend.dev`, o envio fica restrito ao e-mail dono da conta.
 
+## Segurança
+
+- **Cabeçalhos HTTP** definidos em `next.config.ts` para todas as rotas: `Content-Security-Policy` restrita às origens usadas (TradingView, BCB, Supabase, Vercel Analytics), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`. APIs recebem `Cache-Control: no-store` e `X-Robots-Tag: noindex`.
+- **Validação de entrada** em `src/lib/security/validation.ts`: ticker limitado a `[A-Z0-9.^=-]{1,12}` (400 para o resto), e-mail com formato estrito, indicador e condição apenas por allowlist, limite numérico entre -1.000.000 e 1.000.000, e escape de HTML nos campos usados nos e-mails.
+- **Limite de requisições** em `src/lib/security/rate-limit.ts` (30 buscas por minuto por IP no `/api/asset-news`), com `Retry-After`. É proteção de melhor esforço por instância; um WAF na Vercel cobre o resto.
+- **Cron** exige `Authorization: Bearer $CRON_SECRET` (401 sem token) e devolve mensagens genéricas em erro.
+- Dependências: `npm audit --omit=dev` sem vulnerabilidades conhecidas (Next.js 16.5.1).
+
 ## Limitações conhecidas / próximos passos
 
 - **SGS instável:** o endpoint `api.bcb.gov.br` respondeu 503 em produção; o painel exibe erro em vez de degradar. Um fallback (BrasilAPI/PTAX Olinda) está mapeado como próxima melhoria.

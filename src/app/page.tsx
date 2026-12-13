@@ -7,6 +7,15 @@ import KpiSection from "@/components/KpiSection";
 
 export const dynamic = 'force-dynamic';
 
+function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div className="space-y-1 mb-3">
+      <h2 className="apple-title-3">{title}</h2>
+      <p className="apple-footnote">{subtitle}</p>
+    </div>
+  );
+}
+
 export default async function Page() {
   const [kpis, focusMensal, focusCopom] = await Promise.all([
     getGoldKPIs(),
@@ -18,34 +27,26 @@ export default async function Page() {
     <div className="space-y-10">
       <KpiSection kpis={kpis} nextCopom={focusCopom.reuniões?.[0]} />
 
-      {/* Boletim Focus */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-5 space-y-3">
-          <div>
-            <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              Projeções Focus — IPCA Mensal
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Mediana das expectativas do mercado por mês de referência.
-            </p>
-          </div>
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-5">
+          <SectionHeading
+            title="Projeções Focus — IPCA mensal"
+            subtitle="Mediana das expectativas por mês de referência."
+          />
 
           <div className="apple-card overflow-hidden">
             {focusMensal.error ? (
-              <p className="p-4 text-xs text-[var(--apple-red)]">
-                Não foi possível carregar as projeções mensais do IPCA no BCB.
+              <p className="p-4 apple-footnote text-[var(--apple-red)]">
+                Não foi possível carregar as projeções mensais do IPCA.
               </p>
             ) : (
-              <div className="divide-y divide-[var(--separator)]">
+              <div>
                 {focusMensal.ipca.map((v, i) => (
-                  <div
-                    key={i}
-                    className="px-5 py-3.5 flex items-center justify-between text-sm hover:bg-[var(--bg-hover)] transition-colors"
-                  >
-                    <span className="font-mono text-xs text-[var(--text-secondary)]">
+                  <div key={i} className="apple-row">
+                    <span className="font-mono apple-subhead text-[var(--text-secondary)]">
                       {v.DataReferencia}
                     </span>
-                    <span className="font-mono font-semibold text-[var(--apple-green)]">
+                    <span className="font-mono font-semibold apple-body text-[var(--apple-green)]">
                       {v.Mediana.toFixed(2)}%
                     </span>
                   </div>
@@ -55,37 +56,26 @@ export default async function Page() {
           </div>
         </div>
 
-        <div className="lg:col-span-7 space-y-3">
-          <div>
-            <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-              Curva da Selic — Reuniões do Copom
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Expectativa de taxa básica para as próximas reuniões no Boletim Focus.
-            </p>
-          </div>
+        <div className="lg:col-span-7">
+          <SectionHeading
+            title="Curva da Selic — reuniões do Copom"
+            subtitle="Expectativa de taxa básica para as próximas reuniões."
+          />
 
           <div className="apple-card overflow-hidden">
             {focusCopom.error ? (
-              <p className="p-4 text-xs text-[var(--apple-red)]">
-                Não foi possível carregar a curva Copom do BCB.
+              <p className="p-4 apple-footnote text-[var(--apple-red)]">
+                Não foi possível carregar a curva do Copom.
               </p>
             ) : (
-              <div className="divide-y divide-[var(--separator)]">
+              <div>
                 {focusCopom.reuniões.map((v, i) => (
-                  <div
-                    key={i}
-                    className="px-5 py-3.5 flex items-center justify-between gap-4 text-sm hover:bg-[var(--bg-hover)] transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono font-semibold text-[var(--text-primary)]">
-                        {v.Reuniao}
-                      </span>
-                      <span className="font-mono text-xs text-[var(--text-tertiary)]">
-                        {v.Data}
-                      </span>
+                  <div key={i} className="apple-row">
+                    <div className="flex items-baseline gap-3">
+                      <span className="font-mono font-semibold apple-body">{v.Reuniao}</span>
+                      <span className="font-mono apple-caption">{v.Data}</span>
                     </div>
-                    <span className="font-mono font-semibold text-[var(--accent)]">
+                    <span className="font-mono font-semibold apple-body text-[var(--accent)]">
                       {v.Mediana.toFixed(2)}% a.a.
                     </span>
                   </div>
@@ -96,16 +86,12 @@ export default async function Page() {
         </div>
       </section>
 
-      <section className="space-y-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-            Sensibilidade ao Câmbio
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Estimativa contínua de repasse de choque cambial para inflação e juros.
-          </p>
-        </div>
-        <Suspense fallback={<div className="h-36 apple-card" />}>
+      <section>
+        <SectionHeading
+          title="Sensibilidade ao câmbio"
+          subtitle="Repasse de um choque cambial para inflação e juros."
+        />
+        <Suspense fallback={<div className="h-40 apple-card" />}>
           <WhatIfCalculator
             baseDolar={kpis.dolar?.valor}
             baseIpca={kpis.ipca?.valor}
@@ -114,15 +100,11 @@ export default async function Page() {
         </Suspense>
       </section>
 
-      <section className="space-y-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-            Mercados e Câmbio em Tempo Real
-          </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Gráfico diário integrado ao TradingView para acompanhar os ativos da B3.
-          </p>
-        </div>
+      <section>
+        <SectionHeading
+          title="Mercados e câmbio"
+          subtitle="Gráfico diário dos principais ativos da B3."
+        />
         <Suspense fallback={<div className="h-[440px] apple-card" />}>
           <TradingViewWidget />
         </Suspense>

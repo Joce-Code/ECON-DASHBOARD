@@ -27,10 +27,10 @@ export const InputForm: React.FC<Props> = ({
     <div className="apple-card p-6 space-y-6">
       <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--separator)] pb-4">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+          <h2 className="apple-title-3">
             Parâmetros da Simulação
           </h2>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="apple-footnote">
             Taxas Selic e IPCA sincronizadas com as séries oficiais do Banco Central (SGS e Boletim Focus).
           </p>
         </div>
@@ -46,7 +46,7 @@ export const InputForm: React.FC<Props> = ({
             type="button"
             onClick={onRefreshBcb}
             disabled={loadingBcb}
-            className="apple-btn-secondary !min-h-[38px] !text-xs"
+            className="apple-btn-secondary !min-h-[40px]"
           >
             <RefreshCw size={13} className={loadingBcb ? 'spin' : ''} />
             <span>{loadingBcb ? 'Consultando BCB...' : 'Sincronizar BCB'}</span>
@@ -56,7 +56,7 @@ export const InputForm: React.FC<Props> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div>
-          <label htmlFor="sim-capital" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-capital" className="apple-caption font-semibold block mb-1.5">
             Capital Inicial (R$)
           </label>
           <input
@@ -64,12 +64,12 @@ export const InputForm: React.FC<Props> = ({
             type="number"
             value={input.initialCapital}
             onChange={(e) => handleNumberChange('initialCapital', Math.max(0, Number(e.target.value)))}
-            className="w-full px-3.5 min-h-[44px] rounded-xl bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] font-mono font-semibold text-sm outline-none focus:border-[var(--accent)]"
+            className="apple-field font-mono font-semibold"
           />
         </div>
 
         <div>
-          <label htmlFor="sim-aporte" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-aporte" className="apple-caption font-semibold block mb-1.5">
             Aporte Mensal (R$)
           </label>
           <input
@@ -77,12 +77,12 @@ export const InputForm: React.FC<Props> = ({
             type="number"
             value={input.monthlyDeposit}
             onChange={(e) => handleNumberChange('monthlyDeposit', Math.max(0, Number(e.target.value)))}
-            className="w-full px-3.5 min-h-[44px] rounded-xl bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] font-mono font-semibold text-sm outline-none focus:border-[var(--accent)]"
+            className="apple-field font-mono font-semibold"
           />
         </div>
 
         <div>
-          <label htmlFor="sim-prazo" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-prazo" className="apple-caption font-semibold block mb-1.5">
             Prazo ({Math.round((input.months / 12) * 10) / 10} anos / {input.months} meses)
           </label>
           <input
@@ -103,7 +103,7 @@ export const InputForm: React.FC<Props> = ({
         </div>
 
         <div>
-          <label htmlFor="sim-selic" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-selic" className="apple-caption font-semibold block mb-1.5">
             Taxa Selic (% a.a.)
           </label>
           <input
@@ -112,12 +112,12 @@ export const InputForm: React.FC<Props> = ({
             step="0.10"
             value={(input.selicRateYearly * 100).toFixed(2)}
             onChange={(e) => handleNumberChange('selicRateYearly', Number(e.target.value) / 100)}
-            className="w-full px-3.5 min-h-[44px] rounded-xl bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] font-mono font-semibold text-sm outline-none focus:border-[var(--accent)]"
+            className="apple-field font-mono font-semibold"
           />
         </div>
 
         <div>
-          <label htmlFor="sim-ipca" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-ipca" className="apple-caption font-semibold block mb-1.5">
             IPCA Estimado (% a.a.)
           </label>
           <input
@@ -126,19 +126,19 @@ export const InputForm: React.FC<Props> = ({
             step="0.10"
             value={(input.ipcaRateYearly * 100).toFixed(2)}
             onChange={(e) => handleNumberChange('ipcaRateYearly', Number(e.target.value) / 100)}
-            className="w-full px-3.5 min-h-[44px] rounded-xl bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] font-mono font-semibold text-sm outline-none focus:border-[var(--accent)]"
+            className="apple-field font-mono font-semibold"
           />
         </div>
 
         <div>
-          <label htmlFor="sim-perfil" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-perfil" className="apple-caption font-semibold block mb-1.5">
             Perfil de Investidor
           </label>
           <select
             id="sim-perfil"
             value={input.investorProfile}
             onChange={(e) => onChange({ ...input, investorProfile: e.target.value as InvestorProfile })}
-            className="w-full px-3.5 min-h-[44px] rounded-xl bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] font-medium text-sm outline-none cursor-pointer"
+            className="apple-field cursor-pointer"
           >
             <option value="CONSERVADOR" className="bg-[var(--bg-grouped)]">Conservador (Baixa Volatilidade)</option>
             <option value="MODERADO" className="bg-[var(--bg-grouped)]">Moderado (Equilibrado)</option>
@@ -147,14 +147,14 @@ export const InputForm: React.FC<Props> = ({
         </div>
 
         <div className="sm:col-span-2">
-          <label htmlFor="sim-objetivo" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+          <label htmlFor="sim-objetivo" className="apple-caption font-semibold block mb-1.5">
             Objetivo Principal
           </label>
           <select
             id="sim-objetivo"
             value={input.investmentGoal}
             onChange={(e) => onChange({ ...input, investmentGoal: e.target.value as InvestmentGoal })}
-            className="w-full px-3.5 min-h-[44px] rounded-xl bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] font-medium text-sm outline-none cursor-pointer"
+            className="apple-field cursor-pointer"
           >
             <option value="RESERVA_EMERGENCIA" className="bg-[var(--bg-grouped)]">Reserva de Emergência (Liquidez D+0)</option>
             <option value="RENDA_PASSIVA" className="bg-[var(--bg-grouped)]">Geração de Renda Mensal (Ativo Natural)</option>
@@ -165,7 +165,7 @@ export const InputForm: React.FC<Props> = ({
         {/* % do CDI Personalizado */}
         <div className="sm:col-span-2 lg:col-span-4 apple-inset p-4 space-y-3">
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <label htmlFor="sim-cdi-pct" className="text-sm font-semibold text-[var(--text-primary)]">
+            <label htmlFor="sim-cdi-pct" className="apple-subhead font-semibold">
               CDB Personalizado (% do CDI)
             </label>
             <span className="apple-pill apple-pill-blue font-mono">
@@ -184,9 +184,9 @@ export const InputForm: React.FC<Props> = ({
                 max="300"
                 value={input.customCdiPercent || 110}
                 onChange={(e) => handleNumberChange('customCdiPercent', Math.max(1, Number(e.target.value)))}
-                className="w-24 px-3 min-h-[40px] rounded-xl bg-[var(--bg-grouped)] border border-[var(--separator)] text-[var(--text-primary)] font-mono font-bold text-sm outline-none focus:border-[var(--accent)]"
+                className="apple-field font-mono font-semibold !w-24"
               />
-              <span className="text-xs font-medium text-[var(--text-secondary)]">% do CDI</span>
+              <span className="apple-caption font-semibold">% do CDI</span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -197,11 +197,12 @@ export const InputForm: React.FC<Props> = ({
                     key={pct}
                     type="button"
                     onClick={() => handleNumberChange('customCdiPercent', pct)}
-                    className={`min-h-[34px] px-3 rounded-full text-xs font-mono font-semibold border cursor-pointer apple-pressable transition-colors ${
+                    className={`min-h-[38px] px-3.5 rounded-[var(--radius-pill)] font-mono font-semibold cursor-pointer apple-pressable transition-colors ${
                       active
-                        ? 'bg-[var(--accent)] text-white border-transparent'
-                        : 'bg-[var(--bg-grouped)] text-[var(--text-secondary)] border-[var(--separator)] hover:text-[var(--text-primary)]'
+                        ? 'bg-[var(--accent-fill)] text-white'
+                        : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                     }`}
+                    style={{ fontSize: 'var(--text-subhead)' }}
                   >
                     {pct}%
                   </button>

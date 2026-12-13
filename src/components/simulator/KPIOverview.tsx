@@ -14,14 +14,14 @@ export const KPIOverview: React.FC<Props> = ({ result }) => {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <div className="lg:col-span-5 apple-card p-6 flex flex-col justify-between">
         <div>
-          <span className="text-xs font-semibold text-[var(--accent)]">
+          <span className="apple-caption font-semibold text-[var(--accent)]">
             Patrimônio Real (IPCA descontado)
           </span>
           <div className="mt-3 apple-hero-figure">
             {formatBRL(result.finalNetAmountReal)}
           </div>
         </div>
-        <div className="mt-6 pt-3 border-t border-[var(--separator)] text-xs text-[var(--text-secondary)]">
+        <div className="mt-6 pt-3 border-t border-[var(--separator)] apple-footnote">
           Total aportado:{' '}
           <strong className="text-[var(--text-primary)] font-mono">
             {formatBRL(result.totalContributed)}
@@ -32,10 +32,10 @@ export const KPIOverview: React.FC<Props> = ({ result }) => {
       <div className="lg:col-span-7 apple-card divide-y divide-[var(--separator)] flex flex-col justify-between">
         <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
           <div>
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+            <div className="apple-caption font-semibold text-[var(--text-secondary)]">
               Fluxo de Caixa &ldquo;Ativo Natural&rdquo;
             </div>
-            <div className="text-xs text-[var(--text-tertiary)]">
+            <div className="apple-caption">
               Retirada mensal real sem consumir o principal
             </div>
           </div>
@@ -46,10 +46,10 @@ export const KPIOverview: React.FC<Props> = ({ result }) => {
 
         <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
           <div>
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+            <div className="apple-caption font-semibold text-[var(--text-secondary)]">
               Rentabilidade Real Total
             </div>
-            <div className="text-xs text-[var(--text-tertiary)]">
+            <div className="apple-caption">
               Taxa real anualizada:{' '}
               <span className="font-mono font-semibold text-[var(--text-primary)]">
                 {result.realYieldAnnualizedPercent.toFixed(2)}% a.a.
@@ -70,10 +70,10 @@ export const KPIOverview: React.FC<Props> = ({ result }) => {
 
         <div className="px-6 py-4 flex flex-wrap justify-between items-center gap-3">
           <div>
-            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+            <div className="apple-caption font-semibold text-[var(--text-secondary)]">
               Imposto de Renda Estimado
             </div>
-            <div className="text-xs text-[var(--text-tertiary)]">
+            <div className="apple-caption">
               Alíquota efetiva sobre o rendimento:{' '}
               <span className="font-mono font-semibold text-[var(--text-primary)]">
                 {result.effectiveTaxRatePercent.toFixed(1)}%

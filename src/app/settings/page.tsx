@@ -8,12 +8,12 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-1.5">
+      <header className="space-y-1">
         <h1 className="apple-large-title">Central de Alertas</h1>
-        <p className="text-sm text-[var(--text-secondary)] max-w-[64ch]">
-          Configure gatilhos numéricos para os indicadores do Banco Central e receba notificação automática por e-mail.
+        <p className="text-[var(--text-secondary)] max-w-[62ch]" style={{ fontSize: 'var(--text-callout)', lineHeight: '21px' }}>
+          Crie gatilhos para os indicadores do Banco Central e receba um e-mail quando o limite for cruzado.
         </p>
-      </div>
+      </header>
 
       <SettingsForm initialAlertRules={alertRules || []} />
     </div>

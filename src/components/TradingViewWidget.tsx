@@ -55,41 +55,56 @@ export default function TradingViewWidget() {
 
   return (
     <div className="apple-card overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--separator)]">
-        <span className="text-sm font-semibold text-[var(--text-primary)]">
-          Ativo no gráfico
-        </span>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-5 py-3.5 border-b border-[var(--separator)]">
+        <span className="apple-subhead font-semibold shrink-0">Ativo no gráfico</span>
 
-        <div className="inline-flex flex-wrap items-center p-1 rounded-full bg-[var(--bg-tertiary)] border border-[var(--separator)] gap-0.5">
-          {SYMBOLS.map((item) => {
-            const active = selectedSymbol === item.symbol;
-            return (
-              <button
-                key={item.symbol}
-                type="button"
-                onClick={() => setSelectedSymbol(item.symbol)}
-                title={item.description}
-                className={`relative min-h-[34px] px-3 rounded-full text-xs font-mono font-semibold cursor-pointer apple-pressable transition-colors ${
-                  active
-                    ? "text-[var(--text-primary)]"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="apple-tv-pill"
-                    transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-                    className="absolute inset-0 rounded-full bg-[var(--bg-grouped)] border border-[var(--separator)] shadow-sm"
-                  />
-                )}
-                <span className="relative z-10">{item.label}</span>
-              </button>
-            );
-          })}
+        <div className="-mx-1 px-1 overflow-x-auto">
+          <div className="inline-flex items-center p-1 rounded-[var(--radius-pill)] bg-[var(--bg-tertiary)] gap-0.5 whitespace-nowrap">
+            {SYMBOLS.map((item) => {
+              const active = selectedSymbol === item.symbol;
+              return (
+                <button
+                  key={item.symbol}
+                  type="button"
+                  onClick={() => setSelectedSymbol(item.symbol)}
+                  aria-pressed={active}
+                  title={item.description}
+                  className={`relative min-h-[38px] px-3.5 rounded-[var(--radius-pill)] font-mono font-semibold cursor-pointer apple-pressable transition-colors ${
+                    active
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                  style={{ fontSize: "var(--text-subhead)" }}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="apple-tv-pill"
+                      transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+                      className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--bg-grouped)] shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       <div className="w-full h-[440px] bg-[var(--bg-grouped)]" ref={containerRef} />
+
+      <p className="px-5 py-3 border-t border-[var(--separator)] apple-caption">
+        Cotações com atraso de até 15 minutos. Se o gráfico não carregar,{" "}
+        <a
+          href={`https://br.tradingview.com/chart/?symbol=${encodeURIComponent(selectedSymbol)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[var(--accent)] hover:underline"
+        >
+          abra no TradingView
+        </a>
+        .
+      </p>
     </div>
   );
 }

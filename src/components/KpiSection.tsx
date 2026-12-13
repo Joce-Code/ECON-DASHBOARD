@@ -7,16 +7,65 @@ import type { FocusDataItem, GoldKPIsData } from '@/lib/data-pipeline/aggregator
 
 const AVAILABLE_KPIS = [
   { id: 'Selic Meta', label: 'Taxa Selic Meta (Copom)' },
-  { id: 'IPCA', label: 'IPCA Acumulado 12 meses' },
-  { id: 'Dólar', label: 'Dólar Comercial (PTAX)' },
+  { id: 'IPCA', label: 'IPCA acumulado 12 meses' },
+  { id: 'Dólar', label: 'Dólar PTAX' },
   { id: 'Selic', label: 'Taxa Selic Over' },
-  { id: 'CDI', label: 'Taxa CDI (Mês / Base 252)' },
-  { id: 'IPCA Meta', label: 'Meta de Inflação CMN' },
+  { id: 'CDI', label: 'Taxa CDI' },
+  { id: 'IPCA Meta', label: 'Meta de inflação (CMN)' },
 ]
 
 interface KpiSectionProps {
   kpis: GoldKPIsData
   nextCopom?: FocusDataItem
+}
+
+const GAUGE_MAX = 8
+
+/** Medidor da inflação contra a banda da meta: a assinatura visual do painel. */
+function InflationBand({ ipca, meta }: { ipca?: number; meta: { valor: number; tolMin: number; tolMax: number } }) {
+  const value = typeof ipca === 'number' ? ipca : 0
+  const pct = Math.min(100, Math.max(0, (value / GAUGE_MAX) * 100))
+  const bandStart = (meta.tolMin / GAUGE_MAX) * 100
+  const bandWidth = ((meta.tolMax - meta.tolMin) / GAUGE_MAX) * 100
+  const targetPct = (meta.valor / GAUGE_MAX) * 100
+  const inside = value >= meta.tolMin && value <= meta.tolMax
+
+  return (
+    <figure className="m-0 space-y-2.5">
+      <div
+        className="relative h-2 rounded-full bg-[var(--bg-tertiary)]"
+        role="img"
+        aria-label={`IPCA acumulado 12 meses em ${value.toFixed(2)}%, contra meta de ${meta.valor.toFixed(2)}% e banda de ${meta.tolMin.toFixed(2)}% a ${meta.tolMax.toFixed(2)}%`}
+      >
+        {/* Banda de tolerância */}
+        <div
+          className="absolute inset-y-0 rounded-[3px] bg-[var(--apple-green-tint)]"
+          style={{ left: `${bandStart}%`, width: `${bandWidth}%` }}
+        />
+        {/* Alvo central */}
+        <div
+          className="absolute -top-1 -bottom-1 w-[1.5px] bg-[var(--apple-green)] opacity-70"
+          style={{ left: `calc(${targetPct}% - 0.75px)` }}
+        />
+        {/* Marcador do valor atual */}
+        <div
+          className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[var(--bg-grouped)] border-[3px] shadow-sm transition-[left] duration-500 ease-out"
+          style={{
+            left: `${pct}%`,
+            borderColor: inside ? 'var(--apple-green)' : 'var(--apple-red)',
+          }}
+        />
+      </div>
+
+      <figcaption className="flex items-center justify-between text-[var(--text-secondary)]" style={{ fontSize: 'var(--text-caption-1)' }}>
+        <span className="font-mono">0%</span>
+        <span className="font-mono">
+          Banda {meta.tolMin.toFixed(2)}–{meta.tolMax.toFixed(2)}%
+        </span>
+        <span className="font-mono">{GAUGE_MAX}%</span>
+      </figcaption>
+    </figure>
+  )
 }
 
 export default function KpiSection({ kpis, nextCopom }: KpiSectionProps) {
@@ -27,25 +76,19 @@ export default function KpiSection({ kpis, nextCopom }: KpiSectionProps) {
     'Selic',
     'CDI',
   ])
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
 
   useEffect(() => {
-    let cancelled = false
-    async function loadPortfolio() {
+    // Lê a preferência salva depois da primeira pintura (fonte externa: localStorage).
+    const frame = requestAnimationFrame(() => {
       try {
         const local = localStorage.getItem('focus_portfolio')
-        if (local && !cancelled) {
-          const parsed = JSON.parse(local)
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setActiveKpis(parsed)
-          }
-        }
+        if (!local) return
+        const parsed = JSON.parse(local)
+        if (Array.isArray(parsed) && parsed.length > 0) setActiveKpis(parsed)
       } catch {}
-    }
-    void loadPortfolio()
-    return () => {
-      cancelled = true
-    }
+    })
+    return () => cancelAnimationFrame(frame)
   }, [])
 
   const toggleKpi = (id: string) => {
@@ -61,12 +104,12 @@ export default function KpiSection({ kpis, nextCopom }: KpiSectionProps) {
 
   if (kpis.error) {
     return (
-      <section className="apple-card p-6 border-l-4 border-l-[var(--apple-red)]">
-        <p className="font-semibold text-[var(--apple-red)]">
-          Não foi possível ler os indicadores do Banco Central (SGS).
+      <section className="apple-card p-6 space-y-2">
+        <p className="apple-body font-semibold text-[var(--apple-red)]">
+          Não foi possível ler os indicadores do Banco Central.
         </p>
-        <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Os servidores do BCB oscilaram na requisição atual. Recarregue a página em alguns instantes.
+        <p className="apple-subhead text-[var(--text-secondary)]">
+          As séries do SGS oscilaram nesta requisição. Atualize a página em alguns instantes.
         </p>
       </section>
     )
@@ -79,52 +122,52 @@ export default function KpiSection({ kpis, nextCopom }: KpiSectionProps) {
     return `${num > 0 ? '+' : ''}${delta}${suffix}`
   }
 
-  const groupedRows = [
+  const rows = [
     activeKpis.includes('IPCA') && {
       id: 'IPCA',
       name: 'IPCA acumulado 12m',
-      sub: `Ref. ${kpis.ipca?.data || '—'}`,
+      sub: `Referência ${kpis.ipca?.data || '—'}`,
       value: kpis.ipca ? `${kpis.ipca.valor.toFixed(2)}%` : '—',
       delta: formatDelta(kpis.ipca?.delta, ' p.p.'),
-      pillTone: Number(kpis.ipca?.delta) > 0 ? 'red' : 'green',
+      tone: (Number(kpis.ipca?.delta) > 0 ? 'red' : 'green') as 'red' | 'green',
     },
     activeKpis.includes('Dólar') && {
       id: 'Dólar',
-      name: 'Dólar PTAX venda',
-      sub: `Ref. ${kpis.dolar?.data || '—'}`,
+      name: 'Dólar PTAX',
+      sub: `Referência ${kpis.dolar?.data || '—'}`,
       value: kpis.dolar ? `R$ ${kpis.dolar.valor.toFixed(4)}` : '—',
       delta: formatDelta(kpis.dolar?.delta),
-      pillTone: Number(kpis.dolar?.delta) > 0 ? 'red' : 'green',
+      tone: (Number(kpis.dolar?.delta) > 0 ? 'red' : 'green') as 'red' | 'green',
     },
     activeKpis.includes('Selic') && {
       id: 'Selic',
-      name: 'Taxa Selic Over',
-      sub: `Ref. ${kpis.selic?.data || '—'}`,
+      name: 'Selic Over',
+      sub: `Referência ${kpis.selic?.data || '—'}`,
       value: kpis.selic ? `${kpis.selic.valor.toFixed(2)}% a.a.` : '—',
       delta: formatDelta(kpis.selic?.delta, ' p.p.'),
-      pillTone: 'neutral',
+      tone: 'neutral' as const,
     },
     activeKpis.includes('CDI') && {
       id: 'CDI',
-      name: 'Taxa CDI (base 252)',
+      name: 'CDI',
       sub: kpis.cdi
-        ? `Parcial no mês (${kpis.cdi.data}): ${kpis.cdi.valor.toFixed(2)}%`
+        ? `Parcial de ${kpis.cdi.data}: ${kpis.cdi.valor.toFixed(2)}%`
         : '—',
       value: kpis.cdi?.anual
         ? `${kpis.cdi.anual.toFixed(2)}% a.a.`
         : kpis.cdi
-        ? `${kpis.cdi.valor.toFixed(2)}% mês`
-        : '—',
-      delta: 'Anualizado B3/BCB',
-      pillTone: 'green',
+          ? `${kpis.cdi.valor.toFixed(2)}% no mês`
+          : '—',
+      delta: 'Anualizado',
+      tone: 'neutral' as const,
     },
     activeKpis.includes('IPCA Meta') && {
       id: 'IPCA Meta',
-      name: 'Meta de inflação CMN',
-      sub: `Banda ${kpis.ipcaMeta?.tolMin.toFixed(2)}% a ${kpis.ipcaMeta?.tolMax.toFixed(2)}%`,
-      value: `${(kpis.ipcaMeta?.valor || 3.0).toFixed(2)}%`,
-      delta: 'Alvo oficial',
-      pillTone: 'blue',
+      name: 'Meta de inflação',
+      sub: `Banda de ${kpis.ipcaMeta?.tolMin.toFixed(2)}% a ${kpis.ipcaMeta?.tolMax.toFixed(2)}%`,
+      value: `${(kpis.ipcaMeta?.valor || 3).toFixed(2)}%`,
+      delta: 'Alvo do CMN',
+      tone: 'blue' as const,
     },
   ].filter(Boolean) as Array<{
     id: string
@@ -132,196 +175,202 @@ export default function KpiSection({ kpis, nextCopom }: KpiSectionProps) {
     sub: string
     value: string
     delta: string
-    pillTone: 'green' | 'red' | 'blue' | 'neutral'
+    tone: 'green' | 'red' | 'blue' | 'neutral'
   }>
 
-  const showAnchor = activeKpis.includes('Selic Meta') || groupedRows.length === 0
+  const showHero = activeKpis.includes('Selic Meta') || rows.length === 0
+  const meta = kpis.ipcaMeta ?? { valor: 3, tolMin: 1.5, tolMax: 4.5 }
 
   return (
     <>
-      <motion.section
-        animate={{ scale: isModalOpen ? 0.985 : 1, opacity: isModalOpen ? 0.85 : 1 }}
-        transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-        className="space-y-6 origin-top"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1.5">
+      <section className="space-y-6">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
             <h1 className="apple-large-title">Boletim Econômico</h1>
-            <p className="text-sm text-[var(--text-secondary)] max-w-[62ch]">
-              Indicadores oficiais do Banco Central (SGS) e expectativas do Relatório Focus em tempo real.
+            <p className="apple-callout text-[var(--text-secondary)] max-w-[60ch]" style={{ fontSize: 'var(--text-callout)', lineHeight: '21px' }}>
+              Indicadores oficiais do Banco Central e expectativas do Relatório Focus.
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsModalOpen(true)}
-            className="apple-btn-secondary shrink-0"
-          >
-            <SlidersHorizontal size={15} />
+          <button type="button" onClick={() => setIsSheetOpen(true)} className="apple-btn-secondary shrink-0">
+            <SlidersHorizontal size={17} aria-hidden="true" />
             <span>Personalizar séries</span>
           </button>
-        </div>
+        </header>
 
         {kpis.partialError && (
-          <div className="apple-pill apple-pill-orange py-2 px-3.5 text-xs">
-            Alguma série secundária do Banco Central oscilou momentaneamente; as principais estão atualizadas.
-          </div>
+          <p className="apple-subhead text-[var(--apple-orange)] rounded-[var(--radius-md)] bg-[var(--apple-orange-tint)] px-4 py-3">
+            Alguma série secundária do Banco Central oscilou; as principais estão atualizadas.
+          </p>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {showAnchor && (
-            <div className="lg:col-span-5 apple-card p-6 sm:p-7 flex flex-col justify-between">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--accent)]">
-                    Selic Meta (Copom)
-                  </span>
-                  <span className="apple-pill apple-pill-neutral font-mono">
-                    {kpis.selicMeta?.data ? `Vigente até ${kpis.selicMeta.data}` : '—'}
-                  </span>
+        <div className="apple-card overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Inflação contra a meta — assinatura do painel */}
+            <div className={`p-6 sm:p-7 space-y-5 ${showHero ? 'lg:col-span-7 lg:border-r lg:border-[var(--separator)]' : 'lg:col-span-12'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="apple-subhead font-semibold text-[var(--text-secondary)]">
+                    IPCA acumulado 12 meses
+                  </h2>
+                  <p className="apple-caption mt-0.5">Referência {kpis.ipca?.data ?? '—'}</p>
+                </div>
+                <span className={`apple-pill ${Number(kpis.ipca?.delta) > 0 ? 'apple-pill-red' : 'apple-pill-green'} font-mono`}>
+                  {formatDelta(kpis.ipca?.delta, ' p.p.')}
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-2">
+                <span className="apple-hero-figure">
+                  {kpis.ipca ? kpis.ipca.valor.toFixed(2) : '—'}
+                </span>
+                <span className="font-display text-[var(--text-title-2)] text-[var(--text-secondary)]">%</span>
+              </div>
+
+              <InflationBand ipca={kpis.ipca?.valor} meta={meta} />
+
+              <p className="apple-footnote">
+                Meta de {meta.valor.toFixed(2)}% com tolerância de 1,5 ponto. Fora da banda, o Banco Central
+                precisa explicar o desvio em carta aberta.
+              </p>
+            </div>
+
+            {/* Selic e agenda do Copom */}
+            {showHero && (
+              <div className="p-6 sm:p-7 space-y-5 lg:col-span-5">
+                <div>
+                  <h2 className="apple-subhead font-semibold text-[var(--text-secondary)]">
+                    Selic meta
+                  </h2>
+                  <p className="apple-caption mt-0.5">
+                    {kpis.selicMeta?.data ? `Vigente até ${kpis.selicMeta.data}` : 'Definida pelo Copom'}
+                  </p>
                 </div>
 
                 <div className="flex items-baseline gap-2">
                   <span className="apple-hero-figure">
-                    {kpis.selicMeta ? `${kpis.selicMeta.valor.toFixed(2)}%` : '—'}
+                    {kpis.selicMeta ? kpis.selicMeta.valor.toFixed(2) : '—'}
                   </span>
-                  <span className="text-lg font-medium text-[var(--text-secondary)]">a.a.</span>
+                  <span className="font-display text-[var(--text-title-2)] text-[var(--text-secondary)]">%</span>
+                  <span className="apple-subhead text-[var(--text-secondary)] ml-1">ao ano</span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="apple-pill apple-pill-blue font-mono">
-                    {formatDelta(kpis.selicMeta?.delta, ' p.p.')}
-                  </span>
-                  <span className="text-xs text-[var(--text-tertiary)]">
-                    Taxa básica oficial BCB
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-7 pt-4 border-t border-[var(--separator)] grid grid-cols-3 gap-3 text-xs">
-                <div>
-                  <div className="text-[var(--text-tertiary)]">Próximo Copom</div>
-                  <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
-                    {nextCopom ? `${nextCopom.Reuniao} (${nextCopom.Mediana}%)` : 'Agenda BCB'}
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 pt-4 border-t border-[var(--separator)]">
+                  <div>
+                    <dt className="apple-caption">Próxima reunião</dt>
+                    <dd className="font-mono apple-subhead font-semibold mt-0.5">
+                      {nextCopom ? `${nextCopom.Reuniao} · ${nextCopom.Mediana.toFixed(2)}%` : '—'}
+                    </dd>
                   </div>
-                </div>
-                <div>
-                  <div className="text-[var(--text-tertiary)]">Meta CMN</div>
-                  <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
-                    {(kpis.ipcaMeta?.valor || 3).toFixed(2)}% ±1,5
+                  <div>
+                    <dt className="apple-caption">Coleta Focus</dt>
+                    <dd className="font-mono apple-subhead font-semibold mt-0.5">
+                      {nextCopom?.Data || '—'}
+                    </dd>
                   </div>
-                </div>
-                <div>
-                  <div className="text-[var(--text-tertiary)]">Coleta Focus</div>
-                  <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
-                    {nextCopom?.Data || 'Semanal'}
+                  <div>
+                    <dt className="apple-caption">Selic Over</dt>
+                    <dd className="font-mono apple-subhead font-semibold mt-0.5">
+                      {kpis.selic ? `${kpis.selic.valor.toFixed(2)}%` : '—'}
+                    </dd>
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Lista agrupada estilo iOS/Stocks */}
-          <div className={`${showAnchor ? 'lg:col-span-7' : 'lg:col-span-12'} apple-card overflow-hidden flex flex-col justify-center`}>
-            {groupedRows.length === 0 ? (
-              <div className="p-6 text-sm text-[var(--text-secondary)]">
-                Nenhuma série secundária ativa. Toque em &ldquo;Personalizar séries&rdquo; para exibir os indicadores.
-              </div>
-            ) : (
-              <div className="divide-y divide-[var(--separator)]">
-                {groupedRows.map((row) => {
-                  const pillClass =
-                    row.pillTone === 'green'
-                      ? 'apple-pill-green'
-                      : row.pillTone === 'red'
-                      ? 'apple-pill-red'
-                      : row.pillTone === 'blue'
-                      ? 'apple-pill-blue'
-                      : 'apple-pill-neutral'
-
-                  return (
-                    <div
-                      key={row.id}
-                      className="px-5 sm:px-6 py-4 flex items-center justify-between gap-4 hover:bg-[var(--bg-hover)] transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[15px] font-semibold text-[var(--text-primary)]">
-                          {row.name}
-                        </div>
-                        <div className="text-xs text-[var(--text-tertiary)] mt-0.5">{row.sub}</div>
-                      </div>
-
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-mono font-semibold text-base sm:text-lg text-[var(--text-primary)]">
-                          {row.value}
-                        </span>
-                        <span className={`apple-pill ${pillClass} font-mono hidden sm:inline-flex`}>
-                          {row.delta}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
+                  <div>
+                    <dt className="apple-caption">CDI anualizado</dt>
+                    <dd className="font-mono apple-subhead font-semibold mt-0.5">
+                      {kpis.cdi?.anual ? `${kpis.cdi.anual.toFixed(2)}%` : '—'}
+                    </dd>
+                  </div>
+                </dl>
               </div>
             )}
           </div>
-        </div>
-      </motion.section>
 
-      {/* Sheet translúcida arrastável 1:1 com física de mola (WWDC Fluid Interfaces) */}
+          {/* Demais séries em lista agrupada */}
+          {rows.length > 0 && (
+            <div className="border-t border-[var(--separator)]">
+              {rows.map((row) => {
+                const pillClass =
+                  row.tone === 'green'
+                    ? 'apple-pill-green'
+                    : row.tone === 'red'
+                      ? 'apple-pill-red'
+                      : row.tone === 'blue'
+                        ? 'apple-pill-blue'
+                        : 'apple-pill-neutral'
+
+                return (
+                  <div key={row.id} className="apple-row">
+                    <div className="min-w-0">
+                      <p className="apple-body font-semibold">{row.name}</p>
+                      <p className="apple-caption line-clamp-2">{row.sub}</p>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-mono font-semibold text-[var(--text-headline)] whitespace-nowrap">
+                        {row.value}
+                      </span>
+                      <span className={`apple-pill ${pillClass} font-mono hidden sm:inline-flex`}>
+                        {row.delta}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Folha de personalização */}
       <AnimatePresence>
-        {isModalOpen && (
+        {isSheetOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={() => setIsModalOpen(false)}
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4"
+            onClick={() => setIsSheetOpen(false)}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50"
           >
             <motion.div
               role="dialog"
               aria-modal="true"
               aria-labelledby="sheet-kpis-title"
-              initial={{ y: 64, opacity: 0, scale: 0.96 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 80, opacity: 0, scale: 0.97 }}
+              initial={{ y: 64, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 80, opacity: 0 }}
               transition={{ type: 'spring', bounce: 0, duration: 0.36 }}
               drag="y"
-              dragConstraints={{ top: 0, bottom: 260 }}
-              dragElastic={{ top: 0.08, bottom: 0.45 }}
+              dragConstraints={{ top: 0, bottom: 240 }}
+              dragElastic={{ top: 0.05, bottom: 0.4 }}
               onDragEnd={(_, info) => {
-                if (info.offset.y > 90 || info.velocity.y > 420) {
-                  setIsModalOpen(false)
-                }
+                if (info.offset.y > 90 || info.velocity.y > 420) setIsSheetOpen(false)
               }}
               onClick={(e) => e.stopPropagation()}
-              className="apple-sheet w-full sm:max-w-md p-6 space-y-5 rounded-b-none sm:rounded-b-[22px]"
+              className="apple-sheet w-full sm:max-w-md p-5 pb-6 space-y-4 rounded-b-none sm:rounded-b-[22px]"
             >
-              {/* Alça física para arrastar */}
-              <div className="flex justify-center sm:hidden -mt-2 mb-1">
-                <span className="w-10 h-1 rounded-full bg-[var(--text-tertiary)]/50" />
+              <div className="flex justify-center sm:hidden -mt-1">
+                <span className="w-9 h-1 rounded-full bg-[var(--separator)]" />
               </div>
 
-              <div className="flex justify-between items-center">
-                <h2 id="sheet-kpis-title" className="font-display text-lg font-bold text-[var(--text-primary)]">
-                  Personalizar séries
-                </h2>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 id="sheet-kpis-title" className="apple-title-3">
+                    Personalizar séries
+                  </h2>
+                  <p className="apple-footnote mt-1">A escolha fica salva neste navegador.</p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => setIsSheetOpen(false)}
                   aria-label="Fechar"
-                  className="w-9 h-9 rounded-full bg-[var(--bg-tertiary)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] apple-pressable cursor-pointer"
+                  className="w-11 h-11 -mr-2 -mt-2 rounded-full flex items-center justify-center text-[var(--text-secondary)] apple-pressable cursor-pointer"
                 >
-                  <X size={17} />
+                  <X size={19} aria-hidden="true" />
                 </button>
               </div>
 
-              <p className="text-xs text-[var(--text-secondary)]">
-                Toque nos indicadores do BCB que deseja manter visíveis no painel principal. Arraste para baixo para fechar.
-              </p>
-
-              <div className="apple-inset divide-y divide-[var(--separator)] overflow-hidden">
+              <div className="apple-inset overflow-hidden">
                 {AVAILABLE_KPIS.map((kpi) => {
                   const checked = activeKpis.includes(kpi.id)
                   return (
@@ -329,37 +378,21 @@ export default function KpiSection({ kpis, nextCopom }: KpiSectionProps) {
                       key={kpi.id}
                       type="button"
                       onClick={() => toggleKpi(kpi.id)}
-                      className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-hover)] apple-pressable cursor-pointer min-h-[44px]"
+                      aria-pressed={checked}
+                      className="apple-row w-full text-left cursor-pointer apple-pressable hover:bg-[var(--bg-hover)]"
                     >
-                      <span className="text-sm font-medium text-[var(--text-primary)]">
-                        {kpi.label}
-                      </span>
-                      <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-                          checked
-                            ? 'bg-[var(--accent)] text-white'
-                            : 'border border-[var(--text-tertiary)]/50 bg-transparent'
-                        }`}
-                      >
-                        {checked && <Check size={14} strokeWidth={2.5} />}
+                      <span className="apple-body">{kpi.label}</span>
+                      <span className="w-6 h-6 flex items-center justify-center text-[var(--accent)]">
+                        {checked && <Check size={18} strokeWidth={2.5} aria-hidden="true" />}
                       </span>
                     </button>
                   )
                 })}
               </div>
 
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-xs text-[var(--text-tertiary)]">
-                  Salvo neste navegador
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="apple-btn-primary"
-                >
-                  Concluir
-                </button>
-              </div>
+              <button type="button" onClick={() => setIsSheetOpen(false)} className="apple-btn-primary w-full">
+                Concluir
+              </button>
             </motion.div>
           </motion.div>
         )}

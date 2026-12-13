@@ -97,24 +97,24 @@ export default function RealProfitSimulator() {
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap justify-between items-end gap-5">
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           <h1 className="apple-large-title">Simulador de Lucro Real</h1>
-          <p className="text-sm text-[var(--text-secondary)] max-w-[64ch]">
-            Rentabilidade líquida descontando inflação (equação de Fisher), alíquotas de IR vigentes e custódia B3.
+          <p className="text-[var(--text-secondary)] max-w-[62ch]" style={{ fontSize: 'var(--text-callout)', lineHeight: '21px' }}>
+            Rentabilidade líquida descontando inflação (equação de Fisher), IR vigente e custódia da B3.
           </p>
         </div>
 
-        <div className="apple-card px-5 py-3 flex gap-6 items-center">
+        <div className="apple-card px-5 py-3.5 flex gap-6 items-center">
           <div>
-            <div className="text-xs text-[var(--text-tertiary)]">Selic aplicada</div>
-            <div className="text-base font-bold text-[var(--text-primary)] font-mono">
+            <div className="apple-caption">Selic aplicada</div>
+            <div className="font-mono font-semibold mt-0.5" style={{ fontSize: 'var(--text-headline)' }}>
               {(input.selicRateYearly * 100).toFixed(2)}% a.a.
             </div>
           </div>
-          <div className="w-px h-8 bg-[var(--separator)]" />
+          <div className="w-px h-9 bg-[var(--separator)]" aria-hidden="true" />
           <div>
-            <div className="text-xs text-[var(--text-tertiary)]">IPCA Focus (ano)</div>
-            <div className="text-base font-bold text-[var(--apple-green)] font-mono">
+            <div className="apple-caption">IPCA Focus</div>
+            <div className="font-mono font-semibold text-[var(--apple-green)] mt-0.5" style={{ fontSize: 'var(--text-headline)' }}>
               {(input.ipcaRateYearly * 100).toFixed(2)}% a.a.
             </div>
           </div>
@@ -150,7 +150,7 @@ export default function RealProfitSimulator() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`relative min-h-[38px] px-4 rounded-full text-xs sm:text-sm font-medium cursor-pointer apple-pressable transition-colors ${
+              className={`relative min-h-[44px] px-4 rounded-[var(--radius-pill)] font-medium cursor-pointer apple-pressable transition-colors ${
                 active
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -160,7 +160,7 @@ export default function RealProfitSimulator() {
                 <motion.span
                   layoutId="apple-sim-tab"
                   transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-                  className="absolute inset-0 rounded-full bg-[var(--bg-grouped)] border border-[var(--separator)] shadow-sm"
+                  className="absolute inset-0 rounded-[var(--radius-pill)] bg-[var(--bg-grouped)] shadow-sm"
                 />
               )}
               <span className="relative z-10">{tab.label}</span>
@@ -178,13 +178,13 @@ export default function RealProfitSimulator() {
       ) : (
         <div className="apple-card overflow-hidden">
           <div className="px-6 py-4 border-b border-[var(--separator)]">
-            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+            <h2 className="apple-title-3">
               Fluxo Evolutivo Mês a Mês — {selectedResult.asset.name}
             </h2>
           </div>
 
           <div className="overflow-x-auto max-h-[520px]">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-[13px]">
               <thead className="sticky top-0 bg-[var(--bg-grouped)] border-b border-[var(--separator)] text-[var(--text-secondary)] font-semibold">
                 <tr>
                   <th className="py-3 px-4">Mês</th>

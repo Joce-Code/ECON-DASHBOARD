@@ -268,7 +268,7 @@ export default function NewsPage() {
       <header className="flex flex-wrap justify-between items-end gap-4">
         <div className="space-y-1.5">
           <h1 className="apple-large-title">Cotações e Notícias</h1>
-          <p className="text-sm text-[var(--text-secondary)] max-w-[64ch]">
+          <p className="apple-subhead text-[var(--text-secondary)] max-w-[64ch]">
             Preços em tempo real da B3, matérias de portais jornalísticos e leitura macroeconômica do ativo.
           </p>
         </div>
@@ -277,31 +277,31 @@ export default function NewsPage() {
           type="button"
           onClick={() => void handleRefresh(selectedTicker)}
           disabled={loading}
-          className="apple-btn-primary shrink-0"
+          className="apple-btn-secondary shrink-0"
         >
-          <RefreshCw size={15} className={loading ? 'spin' : ''} />
-          <span>{loading ? 'Atualizando...' : 'Atualizar cotações'}</span>
+          <RefreshCw size={16} className={loading ? 'spin' : ''} aria-hidden="true" />
+          <span>{loading ? 'Atualizando' : 'Atualizar'}</span>
         </button>
       </header>
 
       {errorMsg && (
-        <div className="apple-pill apple-pill-red py-2.5 px-4 text-xs">
+        <p role="alert" className="apple-subhead text-[var(--apple-red)] rounded-[var(--radius-md)] bg-[var(--apple-red-tint)] px-4 py-3">
           {errorMsg}
-        </div>
+        </p>
       )}
 
       {/* Barra de busca estilo Spotlight / Apple Stocks */}
       <section className="apple-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-col md:flex-row gap-3 items-stretch">
           <div className="flex items-center gap-2 bg-[var(--bg-tertiary)] border border-[var(--separator)] rounded-full px-4 min-h-[44px]">
-            <label htmlFor="zona-busca" className="text-xs font-medium text-[var(--text-tertiary)] whitespace-nowrap">
+            <label htmlFor="zona-busca" className="apple-caption font-semibold whitespace-nowrap">
               Escopo
             </label>
             <select
               id="zona-busca"
               value={searchZone}
               onChange={(e) => setSearchZone(e.target.value)}
-              className="bg-transparent text-[var(--text-primary)] text-sm font-medium outline-none cursor-pointer"
+              className="bg-transparent text-[var(--text-primary)] font-medium outline-none cursor-pointer"
             >
               <option value="TUDO" className="bg-[var(--bg-grouped)]">Toda a plataforma</option>
               <option value="ACOES" className="bg-[var(--bg-grouped)]">Ações e ETFs B3</option>
@@ -315,24 +315,26 @@ export default function NewsPage() {
               e.preventDefault();
               if (inputTicker.trim()) selectTicker(inputTicker);
             }}
-            className="flex-1 flex items-center bg-[var(--bg-tertiary)] border border-[var(--separator)] rounded-full pl-4 pr-1.5 min-h-[44px] gap-2 focus-within:border-[var(--accent)] transition-colors"
+            className="flex-1 flex items-center bg-[var(--bg-tertiary)] rounded-[var(--radius-md)] pl-4 pr-1.5 min-h-[44px] gap-2 focus-within:outline focus-within:outline-2 focus-within:outline-[var(--accent)] focus-within:outline-offset-0 transition-colors"
           >
-            <Search size={16} className="text-[var(--text-tertiary)] shrink-0" />
+            <Search size={17} className="text-[var(--text-secondary)] shrink-0" aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Buscar código B3 ou indicador (ex: BOVA11, PETR4, DOLAR)..."
+              type="search"
+              aria-label="Buscar código B3 ou indicador"
+              placeholder="Código ou indicador"
               value={inputTicker}
               onChange={(e) => setInputTicker(e.target.value)}
-              className="bg-transparent text-[var(--text-primary)] text-sm outline-none w-full font-mono"
+              className="bg-transparent text-[var(--text-primary)] outline-none w-full font-mono placeholder:text-[var(--placeholder)]"
+              style={{ fontSize: 'var(--text-body)' }}
             />
-            <button type="submit" className="apple-btn-primary !min-h-[34px] !px-4 !text-xs shrink-0">
+            <button type="submit" className="apple-btn-primary !min-h-[36px] !px-4 !text-[var(--text-subhead)] shrink-0">
               Buscar
             </button>
           </form>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-[var(--text-tertiary)] mr-1">Atalhos:</span>
+          <span className="apple-caption font-semibold mr-1">Atalhos</span>
           {POPULAR_TICKERS.map((t) => {
             const active = selectedTicker === t;
             return (
@@ -340,11 +342,13 @@ export default function NewsPage() {
                 key={t}
                 type="button"
                 onClick={() => selectTicker(t)}
-                className={`min-h-[34px] px-3 rounded-full text-xs font-mono font-semibold border cursor-pointer apple-pressable transition-colors ${
+                aria-pressed={active}
+                className={`min-h-[38px] px-3.5 rounded-[var(--radius-pill)] font-mono font-semibold cursor-pointer apple-pressable transition-colors ${
                   active
-                    ? 'bg-[var(--accent)] text-white border-transparent'
-                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--separator)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent-fill)] text-white'
+                    : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
+                style={{ fontSize: 'var(--text-subhead)' }}
               >
                 {t}
               </button>
@@ -363,8 +367,8 @@ export default function NewsPage() {
                 {activeBestBet.title}
               </h2>
             </div>
-            <p className="text-sm text-[var(--text-primary)]">{activeBestBet.subtitle}</p>
-            <p className="text-xs text-[var(--text-secondary)]">{activeBestBet.highlight}</p>
+            <p className="apple-subhead text-[var(--text-primary)] mt-1.5">{activeBestBet.subtitle}</p>
+            <p className="apple-footnote">{activeBestBet.highlight}</p>
           </div>
 
           <a
@@ -384,12 +388,12 @@ export default function NewsPage() {
         <aside className="lg:col-span-4 space-y-5">
           <div className="apple-card p-6 space-y-5">
             <div className="flex justify-between items-start gap-2">
-              <div>
-                <div className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+              <div className="min-w-0">
+                <div className="font-display font-bold tracking-tight text-[var(--text-title-1)] leading-[34px]">
                   {quote?.ticker || selectedTicker}
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] line-clamp-1 mt-0.5">
-                  {quote?.name || 'Carregando...'}
+                <p className="apple-caption truncate mt-0.5">
+                  {quote?.name || 'Buscando cotação…'}
                 </p>
               </div>
               {quote && (
@@ -398,7 +402,7 @@ export default function NewsPage() {
                     quote.changePercent >= 0 ? 'apple-pill-green' : 'apple-pill-red'
                   }`}
                 >
-                  {quote.changePercent >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+                  {quote.changePercent >= 0 ? <ArrowUpRight size={13} aria-hidden="true" /> : <ArrowDownRight size={13} aria-hidden="true" />}
                   {quote.changePercent >= 0 ? '+' : ''}
                   {quote.changePercent.toFixed(2)}%
                 </span>
@@ -406,43 +410,40 @@ export default function NewsPage() {
             </div>
 
             <div>
-              <div className="apple-hero-figure">
-                {quote ? formatQuotePrice(quote.price, quote.unit) : 'R$ —'}
-              </div>
-              <p className="text-xs text-[var(--text-tertiary)] mt-2">
+              {quote ? (
+                <div className="apple-hero-figure">
+                  {formatQuotePrice(quote.price, quote.unit)}
+                </div>
+              ) : (
+                <div className="space-y-2" aria-hidden="true">
+                  <div className="h-11 w-44 rounded-[10px] bg-[var(--bg-tertiary)] animate-pulse" />
+                  <div className="h-3 w-28 rounded-full bg-[var(--bg-tertiary)] animate-pulse" />
+                </div>
+              )}
+              <p className="apple-caption mt-2">
                 {quote?.isFallback ? 'Referência offline' : `Fonte: ${quote?.source || 'Mercado'}`} •{' '}
                 {quote?.updatedAt || '--:--'}
               </p>
             </div>
 
-            <div className="apple-inset p-3.5 grid grid-cols-2 gap-3 text-xs">
+            <dl className="apple-inset p-4 grid grid-cols-2 gap-3">
               <div>
-                <span className="text-[var(--text-tertiary)] block">Máxima do dia</span>
-                <span className="font-mono font-semibold text-[var(--apple-green)] text-sm">
+                <dt className="apple-caption">Máxima do dia</dt>
+                <dd className="font-mono font-semibold text-[var(--apple-green)] mt-0.5" style={{ fontSize: 'var(--text-callout)' }}>
                   {formatQuotePrice(quote?.high, quote?.unit)}
-                </span>
+                </dd>
               </div>
               <div>
-                <span className="text-[var(--text-tertiary)] block">Mínima do dia</span>
-                <span className="font-mono font-semibold text-[var(--apple-red)] text-sm">
+                <dt className="apple-caption">Mínima do dia</dt>
+                <dd className="font-mono font-semibold text-[var(--apple-red)] mt-0.5" style={{ fontSize: 'var(--text-callout)' }}>
                   {formatQuotePrice(quote?.low, quote?.unit)}
-                </span>
+                </dd>
               </div>
-            </div>
-
-            <a
-              href={getTradingViewUrl(selectedTicker)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="apple-btn-secondary w-full"
-            >
-              <span>Abrir {selectedTicker} no TradingView</span>
-              <ExternalLink size={14} />
-            </a>
+            </dl>
 
             <div className="pt-3 border-t border-[var(--separator)] space-y-2">
               <div className="flex justify-between items-center gap-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                <span className="apple-subhead font-semibold">
                   Leitura quantitativa
                 </span>
                 {analysis && (
@@ -455,15 +456,15 @@ export default function NewsPage() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              <p className="apple-footnote leading-relaxed">
                 {analysis?.sentimentReason || 'Processando variação e fluxo do ativo...'}
               </p>
             </div>
 
             <div className="pt-3 border-t border-[var(--separator)] space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[var(--text-primary)]">Marcadores</span>
-                <span className="text-[var(--text-tertiary)]">Local</span>
+              <div className="flex items-center justify-between">
+                <span className="apple-subhead font-semibold">Marcadores</span>
+                <span className="apple-caption">Salvos neste navegador</span>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
@@ -477,12 +478,13 @@ export default function NewsPage() {
               <form onSubmit={handleAddCustomTag} className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Nova tag (ex: #dividendo)"
+                  aria-label="Novo marcador"
+                  placeholder="Novo marcador"
                   value={newTagInput}
                   onChange={(e) => setNewTagInput(e.target.value)}
-                  className="bg-[var(--bg-tertiary)] border border-[var(--separator)] text-[var(--text-primary)] text-xs px-3 min-h-[38px] rounded-full outline-none flex-1 font-mono"
+                  className="apple-field flex-1 font-mono !min-h-[40px]"
                 />
-                <button type="submit" className="apple-btn-secondary !min-h-[38px] !px-3.5 !text-xs">
+                <button type="submit" className="apple-btn-secondary shrink-0">
                   Adicionar
                 </button>
               </form>
@@ -493,15 +495,15 @@ export default function NewsPage() {
         <section className="lg:col-span-8 apple-card overflow-hidden">
           <div className="p-5 sm:p-6 flex flex-wrap justify-between items-center gap-3 border-b border-[var(--separator)]">
             <div>
-              <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+              <h2 className="apple-title-3 text-[var(--text-primary)]">
                 Notícias em Tempo Real
               </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="apple-footnote">
                 Matérias indexadas para {selectedTicker} e mercado brasileiro.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2 text-xs">
+            <div className="flex flex-wrap gap-2 apple-footnote">
               <select
                 aria-label="Filtrar por tópico"
                 value={selectedCategoryFacet}
@@ -531,10 +533,10 @@ export default function NewsPage() {
           {loading ? (
             <div className="py-16 text-center text-[var(--text-secondary)] space-y-2">
               <RefreshCw size={24} className="spin mx-auto text-[var(--accent)]" />
-              <p className="text-sm">Buscando notícias no Google Notícias...</p>
+              <p className="apple-subhead">Buscando notícias no Google Notícias…</p>
             </div>
           ) : filteredNews.length === 0 ? (
-            <div className="py-12 text-center text-[var(--text-secondary)] text-sm">
+            <div className="py-12 text-center text-[var(--text-secondary)] apple-subhead">
               Nenhuma matéria encontrada para os filtros selecionados.
             </div>
           ) : (
@@ -565,11 +567,11 @@ export default function NewsPage() {
                     </span>
                   </div>
 
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-[70ch]">
+                  <p className="apple-subhead text-[var(--text-secondary)] leading-relaxed max-w-[70ch]">
                     {news.summary}
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 apple-caption pt-1">
                     <span className="text-[var(--text-tertiary)]">{news.impactDetail}</span>
                     <a
                       href={news.link}
@@ -592,10 +594,10 @@ export default function NewsPage() {
       <section className="apple-card p-6 space-y-6">
         <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[var(--separator)] pb-4">
           <div>
-            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+            <h2 className="apple-title-3 text-[var(--text-primary)]">
               Radar Macroeconômico
             </h2>
-            <p className="text-xs text-[var(--text-secondary)]">
+            <p className="apple-footnote">
               Toque em um conceito para inspecionar sua relação entre juros, inflação e ativos.
             </p>
           </div>
@@ -608,13 +610,14 @@ export default function NewsPage() {
                   key={key}
                   type="button"
                   onClick={() => setActiveTooltip(active ? null : key)}
-                  className={`min-h-[34px] px-3 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer apple-pressable transition-colors ${
+                  className={`min-h-[40px] px-3.5 rounded-[var(--radius-pill)] font-semibold inline-flex items-center gap-1.5 cursor-pointer apple-pressable transition-colors ${
                     active
-                      ? 'bg-[var(--accent)] text-white border-transparent'
-                      : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--separator)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--accent-fill)] text-white'
+                      : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
+                  style={{ fontSize: 'var(--text-subhead)' }}
                 >
-                  <Info size={13} />
+                  <Info size={15} aria-hidden="true" />
                   <span>{key === 'MACRO_GERAL' ? 'Risco Fiscal' : key}</span>
                 </button>
               );
@@ -630,7 +633,7 @@ export default function NewsPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ type: 'spring', bounce: 0, duration: 0.28 }}
-              className="apple-inset p-5 space-y-2 text-sm"
+              className="apple-inset p-5 space-y-2 apple-subhead"
             >
               <div className="flex justify-between items-center">
                 <strong className="font-display text-[var(--text-primary)]">
@@ -640,9 +643,9 @@ export default function NewsPage() {
                   type="button"
                   onClick={() => setActiveTooltip(null)}
                   aria-label="Fechar explicação"
-                  className="w-8 h-8 rounded-full bg-[var(--bg-grouped)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer apple-pressable"
+                  className="w-11 h-11 -mr-2 -mt-2 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer apple-pressable"
                 >
-                  <X size={15} />
+                  <X size={17} />
                 </button>
               </div>
               <p className="text-[var(--text-primary)] max-w-[72ch]">
@@ -660,43 +663,43 @@ export default function NewsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-4 space-y-2">
-            <h3 className="font-display text-sm font-semibold text-[var(--text-primary)]">
+            <h3 className="apple-subhead font-semibold">
               Diagnóstico de Conjuntura
             </h3>
-            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-              {analysis?.macroSummary?.macroDiagnosis || 'Carregando conjuntura...'}
+            <p className="apple-subhead text-[var(--text-secondary)] leading-relaxed">
+              {analysis?.macroSummary?.macroDiagnosis || 'Carregando conjuntura…'}
             </p>
           </div>
 
           <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="apple-inset p-4 space-y-2.5">
-              <h4 className="font-display text-sm font-semibold text-[var(--apple-green)]">
+              <h4 className="apple-subhead font-semibold text-[var(--apple-green)]">
                 Renda Fixa (CDI e IPCA+)
               </h4>
-              <div className="text-xs space-y-2 text-[var(--text-secondary)]">
+              <div className="apple-subhead space-y-2 text-[var(--text-secondary)]">
                 <p>
                   <strong className="text-[var(--text-primary)]">Pós-fixados:</strong>{' '}
-                  {analysis?.macroSummary?.fixedIncomeCDI}
+                  {analysis?.macroSummary?.fixedIncomeCDI || '—'}
                 </p>
                 <p>
                   <strong className="text-[var(--text-primary)]">Pré e IPCA+:</strong>{' '}
-                  {analysis?.macroSummary?.fixedIncomeIPCAAndPre}
+                  {analysis?.macroSummary?.fixedIncomeIPCAAndPre || '—'}
                 </p>
               </div>
             </div>
 
             <div className="apple-inset p-4 space-y-2.5">
-              <h4 className="font-display text-sm font-semibold text-[var(--accent)]">
+              <h4 className="apple-subhead font-semibold text-[var(--accent)]">
                 Renda Variável ({selectedTicker} e FIIs)
               </h4>
-              <div className="text-xs space-y-2 text-[var(--text-secondary)]">
+              <div className="apple-subhead space-y-2 text-[var(--text-secondary)]">
                 <p>
                   <strong className="text-[var(--text-primary)]">Ações e ETFs:</strong>{' '}
-                  {analysis?.macroSummary?.equityStocks}
+                  {analysis?.macroSummary?.equityStocks || '—'}
                 </p>
                 <p>
                   <strong className="text-[var(--text-primary)]">FIIs:</strong>{' '}
-                  {analysis?.macroSummary?.equityFIIs}
+                  {analysis?.macroSummary?.equityFIIs || '—'}
                 </p>
               </div>
             </div>
